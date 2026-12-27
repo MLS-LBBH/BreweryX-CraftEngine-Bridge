@@ -1,0 +1,273 @@
+package local.folia.bridge;
+
+import com.dre.brewery.BreweryPlugin;
+import com.dre.brewery.api.addons.AddonCommand;
+import com.dre.brewery.configuration.files.Lang;
+import com.dre.brewery.recipe.BCauldronRecipe;
+import com.dre.brewery.recipe.BRecipe;
+import com.dre.brewery.recipe.PluginItem;
+import com.dre.brewery.recipe.RecipeItem;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.command.CommandSender;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
+
+import java.util.List;
+
+/**
+ * Admin diagnostic: /brewery bridgecheck
+ * Shows the ingredient objects BreweryX actually parsed and checks sample ItemStacks.
+ */
+final class BridgeCheckCommand implements AddonCommand {
+    private static final NamespacedKey CE_ID = new NamespacedKey("craftengine", "id");
+    private static final String ANY_DRAGON_FRUIT =
+            "customcrops:pitaya|customcrops:pitaya_golden_star|customcrops:pitaya_silver_star";
+    private int passed;
+    private int failed;
+    private CommandSender output;
+
+    @Override
+    public void execute(BreweryPlugin plugin, Lang lang, CommandSender sender, String command, String[] args) {
+        output = sender;
+        passed = 0;
+        failed = 0;
+        sender.sendMessage("[Bridge] BreweryX-CraftEngine-Bridge 配方自检");
+
+        RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
+                ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
+        BCauldronRecipe douzhiCauldron = findCauldron("douzhi");
+        RecipeItem cauldronPotion = inspectRecipe("锅酿 douzhi", douzhiCauldron == null
+                ? null : douzhiCauldron.getIngredients(), "mcpotion", "poison");
+        RecipeItem tomatoFromRecipe = inspectRecipe("普通酿造 vegetable_juice", BRecipe.getById("vegetable_juice") == null
+                ? null : BRecipe.getById("vegetable_juice").getIngredients(),
+                "craftengine", "kaleidoscopecookery:tomato");
+        BCauldronRecipe juiceCauldron = findCauldron("vegetable_juice");
+        RecipeItem cauldronTomato = inspectRecipe("锅酿 vegetable_juice", juiceCauldron == null
+                ? null : juiceCauldron.getIngredients(),
+                "craftengine", "kaleidoscopecookery:tomato");
+
+        RecipeItem genericPoison = PluginItem.fromConfig("mcpotion", "poison");
+        RecipeItem splashOnly = PluginItem.fromConfig("mcpotion", "splash_poison");
+        RecipeItem lingeringOnly = PluginItem.fromConfig("mcpotion", "lingering_poison");
+        RecipeItem longOnly = PluginItem.fromConfig("mcpotion", "long_poison");
+        RecipeItem strongOnly = PluginItem.fromConfig("mcpotion", "strong_poison");
+
+        if (tomatoFromRecipe != null && cauldronTomato != null && genericPoison != null
+                && potionFromRecipe != null && cauldronPotion != null) {
+            ItemStack realTomato = craftEnginePaper("kaleidoscopecookery:tomato", "随便改个名字");
+            expect("真实森罗物语番茄（按 craftengine:id）", tomatoFromRecipe.matches(realTomato), true);
+            expect("配方解析后的番茄同样识别", cauldronTomato.matches(realTomato), true);
+            expect("普通纸不能冒充番茄", tomatoFromRecipe.matches(new ItemStack(Material.PAPER)), false);
+            expect("别的 CraftEngine 物品不能冒充番茄",
+                    tomatoFromRecipe.matches(craftEnginePaper("kaleidoscopecookery:cabbage", "番茄")), false);
+            expect("之前发放的改名苹果番茄仍可用", tomatoFromRecipe.matches(renamedApple("番茄")), true);
+            expect("普通苹果不匹配", tomatoFromRecipe.matches(new ItemStack(Material.APPLE)), false);
+            expect("改名成番茄的普通纸也不匹配", tomatoFromRecipe.matches(renamedPaper("番茄")), false);
+
+            ItemStack poisonRenamed = potion(Material.POTION, PotionType.POISON, "完全无关的名字");
+            expect("剧毒药水：看真实效果，不看显示名", potionFromRecipe.matches(poisonRenamed), true);
+            expect("锅酿配方也识别真实剧毒药水", cauldronPotion.matches(poisonRenamed), true);
+            expect("仅改名成剧毒药水的治疗药水不匹配",
+                    genericPoison.matches(potion(Material.POTION, PotionType.HEALING, "剧毒药水")), false);
+            expect("喷溅型剧毒药水匹配通用 poison",
+                    genericPoison.matches(potion(Material.SPLASH_POTION, PotionType.POISON, null)), true);
+            expect("滞留型剧毒药水匹配通用 poison",
+                    genericPoison.matches(potion(Material.LINGERING_POTION, PotionType.POISON, null)), true);
+            expect("仅喷溅型 matcher 接受喷溅毒药",
+                    splashOnly != null && splashOnly.matches(potion(Material.SPLASH_POTION, PotionType.POISON, null)), true);
+            expect("仅喷溅型 matcher 拒绝普通毒药",
+                    splashOnly != null && splashOnly.matches(potion(Material.POTION, PotionType.POISON, null)), false);
+            expect("仅滞留型 matcher 接受滞留毒药",
+                    lingeringOnly != null && lingeringOnly.matches(
+                            potion(Material.LINGERING_POTION, PotionType.POISON, null)), true);
+            expect("long_poison 接受延长版",
+                    longOnly != null && longOnly.matches(potion(Material.POTION, PotionType.LONG_POISON, null)), true);
+            expect("long_poison 拒绝普通毒药",
+                    longOnly != null && longOnly.matches(potion(Material.POTION, PotionType.POISON, null)), false);
+            expect("strong_poison 接受增强版",
+                    strongOnly != null && strongOnly.matches(potion(Material.POTION, PotionType.STRONG_POISON, null)), true);
+            expect("strong_poison 拒绝普通毒药",
+                    strongOnly != null && strongOnly.matches(potion(Material.POTION, PotionType.POISON, null)), false);
+            ItemStack customEffect = new ItemStack(Material.POTION);
+            PotionMeta customMeta = (PotionMeta) customEffect.getItemMeta();
+            customMeta.addCustomEffect(new PotionEffect(PotionEffectType.POISON, 100, 0), true);
+            customEffect.setItemMeta(customMeta);
+            expect("自定义效果含 POISON 的药水也匹配通用 poison", genericPoison.matches(customEffect), true);
+        }
+
+        PluginItem anyDragonFruit = PluginItem.fromConfig("craftengine", ANY_DRAGON_FRUIT);
+        PluginItem ordinaryDragonFruitOnly = PluginItem.fromConfig("craftengine", "customcrops:pitaya");
+        if (anyDragonFruit != null && ordinaryDragonFruitOnly != null) {
+            expect("多ID写法匹配普通火龙果",
+                    anyDragonFruit.matches(craftEngineApple("customcrops:pitaya")), true);
+            expect("多ID写法匹配金星火龙果",
+                    anyDragonFruit.matches(craftEngineApple("customcrops:pitaya_golden_star")), true);
+            expect("多ID写法匹配银星火龙果",
+                    anyDragonFruit.matches(craftEngineApple("customcrops:pitaya_silver_star")), true);
+            expect("多ID写法拒绝未列出的种子ID",
+                    anyDragonFruit.matches(craftEngineApple("customcrops:pitaya_seeds")), false);
+            expect("多ID写法拒绝仅名字相同的普通苹果",
+                    anyDragonFruit.matches(renamedApple("火龙果")), false);
+            expect("旧单ID写法不自动接受银星火龙果",
+                    ordinaryDragonFruitOnly.matches(craftEngineApple("customcrops:pitaya_silver_star")), false);
+        }
+
+        // BreweryX passes the subcommand name itself in args[0].
+        // Optional: /brewery bridgecheck <recipeId> verifies the matcher actually loaded from
+        // recipes.yml and/or cauldron.yml, rather than only a freshly constructed test matcher.
+        if (args.length > 1) {
+            checkLoadedDragonFruitMatcher(args[1]);
+        }
+
+        sender.sendMessage("[Bridge] 自检完成: " + passed + " 通过, " + failed + " 失败");
+        if (failed > 0) {
+            plugin.getLogger().warning("[Bridge] bridgecheck failed=" + failed + ", passed=" + passed);
+        }
+    }
+
+    private void checkLoadedDragonFruitMatcher(String recipeId) {
+        BRecipe normal = BRecipe.getById(recipeId);
+        BCauldronRecipe cauldron = findCauldron(recipeId);
+        boolean found = false;
+        if (normal != null) {
+            found = true;
+            verifyLoadedMatcher("普通酿造 " + recipeId,
+                    inspectRecipe("普通酿造 " + recipeId + " 的已加载OR原料",
+                            normal.getIngredients(), "craftengine", ANY_DRAGON_FRUIT));
+        }
+        if (cauldron != null) {
+            found = true;
+            verifyLoadedMatcher("锅酿 " + recipeId,
+                    inspectRecipe("锅酿 " + recipeId + " 的已加载OR原料",
+                            cauldron.getIngredients(), "craftengine", ANY_DRAGON_FRUIT));
+        }
+        if (!found) {
+            output.sendMessage("[Bridge] 找不到用于OR检查的配方: " + recipeId
+                    + "（需存在于 recipes.yml 或 cauldron.yml）");
+            failed++;
+        }
+    }
+
+    private void verifyLoadedMatcher(String label, RecipeItem configured) {
+        if (configured == null) return;
+        expect(label + "：已加载匹配器接受普通火龙果",
+                configured.matches(craftEngineApple("customcrops:pitaya")), true);
+        expect(label + "：已加载匹配器接受金星火龙果",
+                configured.matches(craftEngineApple("customcrops:pitaya_golden_star")), true);
+        expect(label + "：已加载匹配器接受银星火龙果",
+                configured.matches(craftEngineApple("customcrops:pitaya_silver_star")), true);
+        expect(label + "：已加载匹配器拒绝种子",
+                configured.matches(craftEngineApple("customcrops:pitaya_seeds")), false);
+    }
+
+    private RecipeItem inspectRecipe(String label, List<RecipeItem> ingredients, String plugin, String id) {
+        if (ingredients == null) {
+            output.sendMessage("[Bridge] " + label + ": 找不到对应配方");
+            failed++;
+            return null;
+        }
+        StringBuilder list = new StringBuilder();
+        RecipeItem wanted = null;
+        for (RecipeItem item : ingredients) {
+            if (list.length() > 0) {
+                list.append(", ");
+            }
+            if (item instanceof PluginItem pluginItem) {
+                String token = pluginItem.getPlugin() + ":" + pluginItem.getItemId();
+                list.append(token).append(" x").append(item.getAmount());
+                if (plugin.equalsIgnoreCase(pluginItem.getPlugin()) && id.equalsIgnoreCase(pluginItem.getItemId())) {
+                    wanted = item;
+                }
+            } else {
+                list.append(item.toConfigString());
+            }
+        }
+        expect(label + " 已解析出 " + plugin + ":" + id, wanted != null, true);
+        output.sendMessage("[Bridge] " + label + " 原料: " + list);
+        return wanted;
+    }
+
+    private static BCauldronRecipe findCauldron(String id) {
+        for (BCauldronRecipe recipe : BCauldronRecipe.getConfigRecipes()) {
+            if (id.equalsIgnoreCase(recipe.getId())) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    private static ItemStack craftEnginePaper(String id, String displayName) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(displayName);
+        meta.getPersistentDataContainer().set(CE_ID, PersistentDataType.STRING, id);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static ItemStack craftEngineApple(String id) {
+        ItemStack item = new ItemStack(Material.APPLE);
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(CE_ID, PersistentDataType.STRING, id);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static ItemStack renamedApple(String name) {
+        ItemStack item = new ItemStack(Material.APPLE);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(name);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static ItemStack renamedPaper(String name) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(name);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static ItemStack potion(Material form, PotionType baseType, String displayName) {
+        ItemStack item = new ItemStack(form);
+        PotionMeta meta = (PotionMeta) item.getItemMeta();
+        meta.setBasePotionType(baseType);
+        if (displayName != null) {
+            meta.setDisplayName(displayName);
+        }
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private void expect(String label, boolean actual, boolean expected) {
+        if (actual == expected) {
+            passed++;
+            output.sendMessage("[Bridge] 通过: " + label);
+        } else {
+            failed++;
+            output.sendMessage("[Bridge] 失败: " + label + " (期望 " + expected + ", 实际 " + actual + ")");
+        }
+    }
+
+    @Override
+    public List<String> tabComplete(BreweryPlugin plugin, CommandSender sender, String alias, String[] args) {
+        return List.of();
+    }
+
+    @Override
+    public String permission() {
+        return "brewery.admin";
+    }
+
+    @Override
+    public boolean playerOnly() {
+        return false;
+    }
+}

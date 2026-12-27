@@ -1,0 +1,14 @@
+# Build output and local server dependencies
+/build/
+/dist/
+/libs/
+*.class
+*.log
+*.tmp
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
