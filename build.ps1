@@ -42,6 +42,8 @@ if (-not (Test-Path -LiteralPath $javac) -or -not (Test-Path -LiteralPath $jarTo
 $sourceRoot = Join-Path $PSScriptRoot "src\main\java"
 $sources = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -Filter "*.java" -File | ForEach-Object { $_.FullName })
 if ($sources.Count -eq 0) { throw "No Java sources under $sourceRoot" }
+$resourceRoot = Join-Path $PSScriptRoot "src\main\resources"
+$resourceFiles = @(Get-ChildItem -LiteralPath $resourceRoot -Recurse -File -ErrorAction SilentlyContinue)
 
 $classpath = @($brewery) + @($libraryJars | ForEach-Object { $_.FullName })
 if ($AnnotationsJar) { $classpath += (Resolve-Path -LiteralPath $AnnotationsJar).Path }
@@ -56,8 +58,15 @@ New-Item -ItemType Directory -Path $dist -Force | Out-Null
 Write-Host "Compiling with $javac"
 & $javac "--release" $JavaRelease -encoding UTF-8 -parameters -cp $classpathText -d $classes @sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
+foreach ($resource in $resourceFiles) {
+    $relative = $resource.FullName.Substring($resourceRoot.Length).TrimStart('\', '/')
+    $target = Join-Path $classes $relative
+    $parent = Split-Path -Parent $target
+    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    Copy-Item -LiteralPath $resource.FullName -Destination $target -Force
+}
 
-$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.2.1-folia$FoliaVersion.jar"
+$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.2.2-folia$FoliaVersion.jar"
 if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Force }
 & $jarTool --create --file $output -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }

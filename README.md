@@ -23,9 +23,9 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 
 ## Compatibility
 
-- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.2.1 loaded on this stack with both Farmer's Delight and KaleidoscopeCookery tomatoes configured in the juice recipes, and passed all 53 default self-checks. The PlayerHead runtime check with `playerhead:MLS_LBBH/1` was performed on v1.2.0 and the matching code is unchanged in v1.2.1.
-- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar`.
-- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.2.1-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.2.1 companion build is compile-validated; run `/brewery bridgecheck` after installing and test your actual recipes before relying on it in production.
+- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.2.2 loaded on this stack with both Farmer's Delight and KaleidoscopeCookery tomatoes configured in the juice recipes, and passed all 53 default self-checks. The PlayerHead runtime check with `playerhead:MLS_LBBH/1` was performed on v1.2.0 and the matching code is unchanged since v1.2.0.
+- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`.
+- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.2.2 companion build is compile-validated; run `/brewery bridgecheck` after installing and test your actual recipes before relying on it in production.
 - As of 2026-12-27, PaperMC lists Folia 26.2 as `UNSUPPORTED` (last build 26.2-7, 2026-08-25). The companion JAR is provided for existing servers; new deployments should prefer supported Folia 26.3.
 - Other BreweryX, Paper, Folia, Minecraft, or CraftEngine versions have not been tested. Recompile against the exact BreweryX and server API versions you use, then test on a staging server.
 - The package name remains `local.folia.bridge` for upgrade continuity. It does not refer to a local server path or deployment.
@@ -33,9 +33,13 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 ## Installation
 
 1. Stop the server and back up `plugins/BreweryX/` and your world data.
-2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.2.1-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
+2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
 3. Fully restart the server. Confirm the log contains `BreweryX-CraftEngine-Bridge` and `Ingredient matchers ready`.
 4. Keep only one bridge JAR installed. Remove older versions and never install both core-specific builds together. Do not overwrite BreweryX's main JAR with the add-on.
+
+### Modrinth JAR note
+
+The Modrinth distribution JAR contains a **comment-only `plugin.yml` at its archive root**. Modrinth's project validator requires a Bukkit/Paper plugin descriptor to list a server plugin, but a BreweryX add-on is not a standalone Bukkit plugin: this file declares no `main`, `name`, or `version` and is not a runnable plugin entry point. Keep installing the JAR in `plugins/BreweryX/addons/`; do not move it to `plugins/` and expect Bukkit to load it as a normal plugin. The add-on code, recipes, and BreweryX loading behaviour are unchanged.
 
 To roll back, stop the server and remove the add-on JAR. If you also want to revert recipe changes, restore your backed-up `recipes.yml` and/or `cauldron.yml`, then restart and check the log.
 
@@ -160,7 +164,7 @@ A player with `brewery.admin` or the server console can run:
 
 ## Build from source
 
-You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.2.1 and does not download dependencies or install into the server.
+You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.2.2 and does not download dependencies or install into the server.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -175,7 +179,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` is the JDK root; `javac` and `jar` come from its `bin/` directory. Adjust `JavaRelease` for older APIs.
 - `FoliaVersion` is required and is written into the artifact name. Use `26.3` with a Folia 26.3 API and `26.2` with a Folia 26.2 API; choose the value that matches the `ServerDir` you compile against.
 - `AnnotationsJar` supplies compile-time `org.jetbrains:annotations` (for example 26.0.2 from Maven Central). It is optional if an `annotations-*.jar` already exists under the server's `libraries/`.
-- Output is `dist/BreweryX-CraftEngine-Bridge-1.2.1-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For a Folia 26.2 companion build, point `ServerDir` at an instance with the Folia 26.2 API and compatible BreweryX, compile with Java 25, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
+- Output is `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For a Folia 26.2 companion build, point `ServerDir` at an instance with the Folia 26.2 API and compatible BreweryX, compile with Java 25, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
 - The project intentionally uses a small PowerShell build script rather than a Gradle wrapper or automatic release workflow.
 
 ## Project layout
@@ -221,9 +225,9 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ### 兼容性
 
-- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.2.1 在该环境下加载成功，果蔬汁配方同时配置了农夫乐事和森罗物语的番茄，默认自检 53 项全部通过。玩家头实测在 v1.2.0 用 `playerhead:MLS_LBBH/1` 完成，v1.2.1 的玩家头匹配代码未改动。
-- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar`。
-- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.2.1-folia26.2.jar`。它与 26.3 版由同一份源码分别针对对应 Folia API 编译，文件名均明确标出目标核心版本。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.2.1 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试你的实际配方。
+- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.2.2 在该环境下加载成功，果蔬汁配方同时配置了农夫乐事和森罗物语的番茄，默认自检 53 项全部通过。玩家头实测在 v1.2.0 用 `playerhead:MLS_LBBH/1` 完成，玩家头匹配代码自 v1.2.0 起未改动。
+- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`。
+- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`。它与 26.3 版由同一份源码分别针对对应 Folia API 编译，文件名均明确标出目标核心版本。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.2.2 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试你的实际配方。
 - 截至 2026-12-27，PaperMC 将 Folia 26.2 标为 `UNSUPPORTED`（最后构建 26.2-7，2026-08-25）。26.2 构建只为已有服务器提供；新部署优先使用仍受支持的 Folia 26.3。
 - 其他 BreweryX、Paper、Folia、Minecraft 或 CraftEngine 版本未测试。请针对你实际使用的 BreweryX 与服务器 API 重新编译，并先在测试服验证。
 - 为保持升级连续性，Java 包名仍为 `local.folia.bridge`，它不代表本地服务器路径或部署位置。
@@ -231,9 +235,13 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 ### 安装
 
 1. 停服，并备份 `plugins/BreweryX/` 和世界数据。
-2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.2.1-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
+2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
 3. 完整重启服务器。确认日志出现 `BreweryX-CraftEngine-Bridge` 和 `Ingredient matchers ready`。
 4. 只保留一个桥接 JAR。移除旧版本，不要同时安装两个不同核心的构建，也不要用扩展覆盖 BreweryX 主 JAR。
+
+### Modrinth 版本的 JAR 说明
+
+Modrinth 分发版 JAR 的根目录包含一个**只有注释的 `plugin.yml`**。Modrinth 的项目校验器要求服务器插件带有 Bukkit/Paper 插件描述文件才能以插件项目发布，但 BreweryX 扩展本身不是独立的 Bukkit 插件：该文件没有声明 `main`、`name` 或 `version`，也不是可运行的插件入口。仍然要把 JAR 安装到 `plugins/BreweryX/addons/`；不要把它直接放进 `plugins/` 当作普通 Bukkit 插件。扩展代码、配方与 BreweryX 的加载行为没有变化。
 
 回退时停服并移除扩展 JAR。如果也要还原配方修改，恢复备份的 `recipes.yml` 和/或 `cauldron.yml`，再启动并检查日志。
 
@@ -358,7 +366,7 @@ v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真�
 
 ### 从源码构建
 
-需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.2.1。
+需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.2.2。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -373,7 +381,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` 是 JDK 根目录，使用其 `bin/` 下的 `javac` 和 `jar`。旧 API 可调整 `JavaRelease`。
 - `FoliaVersion` 必填，并写入产物文件名。针对 Folia 26.3 API 编译用 `26.3`，针对 Folia 26.2 API 编译用 `26.2`；必须与传入 `ServerDir` 的核心匹配。
 - `AnnotationsJar` 用于提供编译期 `org.jetbrains:annotations`（例如 Maven Central 的 26.0.2）。若服务器 `libraries/` 已有 `annotations-*.jar`，可以省略。
-- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.2.1-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，把 `ServerDir` 指向带 Folia 26.2 API 和兼容 BreweryX 的服务器，用 Java 25 并传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
+- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，把 `ServerDir` 指向带 Folia 26.2 API 和兼容 BreweryX 的服务器，用 Java 25 并传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
 - 本项目有意使用简短的 PowerShell 构建脚本，不使用 Gradle wrapper 或自动发布工作流。
 
 ### 项目结构

@@ -1,0 +1,3 @@
+# Metadata-only descriptor for Modrinth's server-project upload validator.
+# This is a BreweryX add-on, NOT a standalone Bukkit plugin.
+# Install the JAR in plugins/BreweryX/addons/ and do not put it directly in plugins/.

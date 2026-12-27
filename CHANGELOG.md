@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.2.2 — 2026-12-27
+
+### Packaging
+
+- Added a comment-only `plugin.yml` to the JAR root so Modrinth's server-plugin validator can identify the upload as a server project. It declares no `main`, `name`, or `version`; it is metadata for Modrinth only, not a runnable Bukkit entry point. The parameterless BreweryX add-on remains in `plugins/BreweryX/addons/`.
+- `build.ps1` now copies files from `src/main/resources/` into the JAR after compilation. Output filenames and the add-on version are updated to `1.2.2`.
+- README (English and Simplified Chinese) documents the distribution note. Runtime ingredient matching, configuration keys, commands, and recipe syntax are unchanged from v1.2.1.
+
+### Distributions
+
+- Folia 26.3 build 31: `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`, with the comment-only metadata descriptor; runtime-tested against the local BreweryX 3.7.1 stack.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`, compiled from the same sources against the Folia 26.2 API; compile-validated only.
+- Modrinth server-project files must use these v1.2.2 JARs. The GitHub v1.2.1 release and its files remain unchanged.
+
 ## v1.2.1 — 2026-12-27
 
 ### Fixed
