@@ -18,16 +18,19 @@
 
 ## 环境与版本
 
-- **已验证：** Folia 26.3、BreweryX 3.7.1、Java 25。
-- 预编译 JAR 针对上述环境构建。其他 BreweryX、Paper、Folia 或 Minecraft 版本未测试；API 不兼容时需要用对应版本的 BreweryX 与服务端 API 重新编译并在测试服验证。
+- **已验证：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）和 Folia 26.2（build 7）。同一份 v1.1.0 源码分别针对两个 Folia API 编译，功能相同。
+- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.1.0.jar`，已在完整测试栈中验证。
+- **Folia 26.2：** 使用发布页的 `BreweryX-CraftEngine-Bridge-1.1.0-folia26.2.jar`（按 Folia 26.2 API 单独重编，不与其他版本的 JAR 混用）。已在隔离的 Folia 26.2-7 测试服验证加载、BreweryX 实际配方的 `mcpotion:` 解析，以及 `bridgecheck` 的独立匹配行为测试（6 项物品匹配 + 真实药水匹配均通过）；该版本未在完整 CraftEngine 内容栈中复测，装到正式服前请先在测试服验证你的配方与 CraftEngine 版本。
+- 截至 2026-12-27，PaperMC 已将 Folia 26.2 标为 `UNSUPPORTED`（最后构建 26.2-7，2026-08-25）。这里额外提供兼容构建，不改变官方的支持状态；新部署建议使用受支持的 Folia 26.3。
+- 其他 BreweryX、Paper、Folia 或 Minecraft 版本未测试；需用对应版本的 BreweryX 与服务端 API 重新编译并在测试服验证。
 - 预编译 JAR 的类包名保留为 `local.folia.bridge` 以保持版本连续性；它不是对某个服务器或本地路径的依赖。
 
 ## 安装
 
 1. 停服并备份 `plugins/BreweryX/` 和世界数据。
-2. 将 `BreweryX-CraftEngine-Bridge-1.1.0.jar` 放进 `plugins/BreweryX/addons/`，目录不存在时创建。
+2. 按服务端核心二选一：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.1.0.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.1.0-folia26.2.jar`。将选中的 JAR 放进 `plugins/BreweryX/addons/`，目录不存在时创建。
 3. 完整重启服务器，确认日志出现 `BreweryX-CraftEngine-Bridge` 已加载以及 `Ingredient matchers ready`。
-4. 不要同时放置 1.0.0 与 1.1.0；升级时先移出旧 JAR。不要用附加组件覆盖 BreweryX 主 JAR。
+4. 不要同时放置多个版本或不同核心版本的构建；升级或切换时必须先移出旧 JAR，只保留一个。不要用附加组件覆盖 BreweryX 主 JAR。
 
 回退：停服，移走附加组件 JAR；如需同时撤回配方修改，恢复备份的 `recipes.yml` / `cauldron.yml`，再重启检查。
 
@@ -125,7 +128,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `ServerDir`：服务器根目录。脚本在 `plugins/BreweryX-*.jar` 找 BreweryX，在 `libraries/` 找 `paper-api` 或 `folia-api` 及依赖。
 - `JdkHome`：JDK 根目录；`javac` / `jar` 取自其 `bin/`。旧 API 应相应调整 `JavaRelease`。
 - `AnnotationsJar`：可选但通常需要，编译期使用 `org.jetbrains:annotations`（例如 Maven Central 的 `26.0.2`）。不指定时会尝试从服务端 `libraries/` 中查找 `annotations-*.jar`。
-- 构建输出：`dist/BreweryX-CraftEngine-Bridge-1.1.0.jar`。重复构建的哈希可能因归档时间戳而不同。
+- 构建输出：`dist/BreweryX-CraftEngine-Bridge-1.1.0.jar`。重复构建的哈希可能因归档时间戳而不同；发布到其他核心时可在上传时加 `-folia26.2` 等后缀，但不要把不同核心的构建混装。构建 Folia 26.2 版时，将 `ServerDir` 指向装有 Folia 26.2 API 与兼容 BreweryX 的目标服务端实例，并仍使用 Java 25。
 - 本项目仅含一个很小的 PowerShell 构建脚本，没有 Gradle 包装器、自动发布工作流或自带第三方依赖。
 
 ## 项目结构

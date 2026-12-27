@@ -2,6 +2,10 @@
 
 ## v1.1.0 — 2026-12-27
 
+### Distributions
+
+- Added a companion binary built from the same v1.1.0 sources against Folia 26.2 build 7 and BreweryX 3.7.1: `BreweryX-CraftEngine-Bridge-1.1.0-folia26.2.jar`. The original JAR remains the Folia 26.3 build. Both report version 1.1.0 and have identical features; install only the one matching the server’s Folia version.
+
 ### Added
 
 - Explicit OR lists for CraftEngine item IDs using `craftengine:<id>|<id>|...`, with exact per-ID matching and no implicit wildcard.
