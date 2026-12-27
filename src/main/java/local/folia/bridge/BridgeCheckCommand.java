@@ -72,11 +72,15 @@ final class BridgeCheckCommand implements AddonCommand {
         RecipeItem longOnly = PluginItem.fromConfig("mcpotion", "long_poison");
         RecipeItem strongOnly = PluginItem.fromConfig("mcpotion", "strong_poison");
         RecipeItem legacyCookeryTomato = PluginItem.fromConfig("craftengine", LEGACY_COOKERY_TOMATO);
+        RecipeItem farmerTomatoOnly = PluginItem.fromConfig("craftengine", FARMERSDELIGHT_TOMATO);
+        RecipeItem bothTomatoes = PluginItem.fromConfig("craftengine",
+                FARMERSDELIGHT_TOMATO + "|" + LEGACY_COOKERY_TOMATO);
 
         if (tomatoFromRecipe != null && cabbageFromRecipe != null
                 && cauldronTomato != null && cauldronCabbage != null
                 && legacyCookeryTomato != null && genericPoison != null
-                && potionFromRecipe != null && cauldronPotion != null) {
+                && potionFromRecipe != null && cauldronPotion != null
+                && farmerTomatoOnly != null && bothTomatoes != null) {
             // Regression for v1.1.0: real CraftEngine items put the id at the root of
             // minecraft:custom_data, so their Bukkit PDC does NOT contain this key.
             // These samples reproduce the real raw component, not the old nested PDC.
@@ -100,12 +104,12 @@ final class BridgeCheckCommand implements AddonCommand {
                     !tomatoFromRecipe.matches(new ItemStack(Material.COOKED_BEEF))
                             && !cabbageFromRecipe.matches(new ItemStack(Material.COOKED_BEEF)), true);
             expect("旧的森罗番茄ID不能冒充农夫乐事番茄",
-                    tomatoFromRecipe.matches(CraftEngineItemIds.withRawId(Material.COOKED_BEEF,
+                    farmerTomatoOnly.matches(CraftEngineItemIds.withRawId(Material.COOKED_BEEF,
                             LEGACY_COOKERY_TOMATO)), false);
             expect("旧版自检的嵌套PDC样本仍可读取",
                     tomatoFromRecipe.matches(craftEnginePaperInPdc(FARMERSDELIGHT_TOMATO)), true);
             expect("新的农夫乐事番茄配置不再接受没有CraftEngine ID的改名苹果",
-                    tomatoFromRecipe.matches(renamedApple("番茄")), false);
+                    farmerTomatoOnly.matches(renamedApple("番茄")), false);
 
             // Keep regression coverage for the legacy KaleidoscopeCookery ID when a recipe
             // explicitly configures it. The configured Farmer's Delight ID has no such alias.
@@ -116,6 +120,14 @@ final class BridgeCheckCommand implements AddonCommand {
                     legacyCookeryTomato.matches(renamedApple("番茄")), true);
             expect("旧森罗番茄配置拒绝普通苹果",
                     legacyCookeryTomato.matches(new ItemStack(Material.APPLE)), false);
+            expect("番茄OR列表：真实农夫乐事番茄匹配",
+                    bothTomatoes.matches(realTomato), true);
+            expect("番茄OR列表：真实森罗物语番茄匹配",
+                    bothTomatoes.matches(rawCookeryTomato), true);
+            expect("番茄OR列表：仍兼容之前发放的改名苹果番茄",
+                    bothTomatoes.matches(renamedApple("番茄")), true);
+            expect("番茄OR列表：拒绝没有CraftEngine ID的普通纸",
+                    bothTomatoes.matches(new ItemStack(Material.PAPER)), false);
 
             ItemStack poisonRenamed = potion(Material.POTION, PotionType.POISON, "完全无关的名字");
             expect("剧毒药水：看真实效果，不看显示名", potionFromRecipe.matches(poisonRenamed), true);
@@ -296,8 +308,20 @@ final class BridgeCheckCommand implements AddonCommand {
             if (item instanceof PluginItem pluginItem) {
                 String token = pluginItem.getPlugin() + ":" + pluginItem.getItemId();
                 list.append(token).append(" x").append(item.getAmount());
-                if (plugin.equalsIgnoreCase(pluginItem.getPlugin()) && id.equalsIgnoreCase(pluginItem.getItemId())) {
+                if (plugin.equalsIgnoreCase(pluginItem.getPlugin())
+                        && configuredIdContains(pluginItem, id)) {
                     wanted = item;
+                }
+                if ("craftengine".equalsIgnoreCase(pluginItem.getPlugin())) {
+                    String[] alternatives = pluginItem.getItemId().split("\\|", -1);
+                    for (int index = 1; index < alternatives.length; index++) {
+                        String candidate = alternatives[index].trim();
+                        if (candidate.toLowerCase(java.util.Locale.ROOT).startsWith("craftengine:")) {
+                            output.sendMessage("[Bridge] 配置警告: " + label + " 的后续候选写了重复的"
+                                    + " craftengine: 前缀（只有第一个 ID 需要）：" + candidate);
+                            failed++;
+                        }
+                    }
                 }
             } else {
                 list.append(item.toConfigString());
@@ -306,6 +330,19 @@ final class BridgeCheckCommand implements AddonCommand {
         expect(label + " 已解析出 " + plugin + ":" + id, wanted != null, true);
         output.sendMessage("[Bridge] " + label + " 原料: " + list);
         return wanted;
+    }
+
+    /** BreweryX removes the plugin prefix only from the first ID before passing it to us. */
+    private static boolean configuredIdContains(PluginItem item, String wanted) {
+        if (item.getItemId() == null || wanted == null) {
+            return false;
+        }
+        for (String candidate : item.getItemId().split("\\|", -1)) {
+            if (candidate.trim().equalsIgnoreCase(wanted)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static BCauldronRecipe findCauldron(String id) {

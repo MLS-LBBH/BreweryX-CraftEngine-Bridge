@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.2.1 — 2026-12-27
+
+### Fixed
+
+- `/brewery bridgecheck` no longer reports a false failure when the sample `vegetable_juice` recipe uses a valid `|` tomato list. The diagnostic finds a configured CraftEngine ingredient when any candidate in its list matches, while the pure single-ID negative checks keep using their own Farmer's Delight tomato matcher.
+- The diagnostic now warns when a later candidate after `|` repeats the `craftengine:` prefix. BreweryX removes only the first prefix; the correct form is `craftengine:farmersdelight:tomato|kaleidoscopecookery:tomato/3`, not `craftengine:farmersdelight:tomato|craftengine:kaleidoscopecookery:tomato/3`.
+
+### Added
+
+- Four tomato OR-list regression checks: real Farmer's Delight tomato, real KaleidoscopeCookery tomato, legacy renamed-apple compatibility, and rejection of ordinary paper without a CraftEngine ID. The default self-test now has 53 checks with the sample recipes present.
+- English and Simplified Chinese README examples and warnings for the single-prefix rule and against using vanilla `paper` as a workaround.
+
+### Distributions
+
+- Folia 26.3 build 31: `BreweryX-CraftEngine-Bridge-1.2.1-folia26.3.jar`, runtime-tested with BreweryX 3.7.1. The live vegetable-juice recipes were corrected to list Farmer's Delight tomato and KaleidoscopeCookery tomato in one OR entry; reload and a full restart both parsed the combined entry, and `/brewery bridgecheck` passed 53/53.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.2.1-folia26.2.jar`, compiled from the same sources against the Folia 26.2 API; compile-validated only. Install only the build matching your server core.
+- Runtime matching behaviour is unchanged from v1.2.0. This patch fixes diagnostics and documentation only.
+
 ## v1.2.0 — 2026-12-27
 
 ### Added
