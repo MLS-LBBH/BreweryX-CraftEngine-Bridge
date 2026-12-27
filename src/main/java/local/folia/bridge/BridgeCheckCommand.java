@@ -1,5 +1,6 @@
 package local.folia.bridge;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
 import com.dre.brewery.BreweryPlugin;
 import com.dre.brewery.api.addons.AddonCommand;
 import com.dre.brewery.configuration.files.Lang;
@@ -7,16 +8,19 @@ import com.dre.brewery.recipe.BCauldronRecipe;
 import com.dre.brewery.recipe.BRecipe;
 import com.dre.brewery.recipe.PluginItem;
 import com.dre.brewery.recipe.RecipeItem;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Admin diagnostic: /brewery bridgecheck
@@ -28,6 +32,8 @@ final class BridgeCheckCommand implements AddonCommand {
     private static final String FARMERSDELIGHT_TOMATO = "farmersdelight:tomato";
     private static final String FARMERSDELIGHT_CABBAGE = "farmersdelight:cabbage";
     private static final String LEGACY_COOKERY_TOMATO = "kaleidoscopecookery:tomato";
+    private static final UUID TEST_PLAYER_ID = UUID.fromString("5b601f2b-873c-47af-94a9-9447f9cb2c8d");
+    private static final UUID OTHER_PLAYER_ID = UUID.fromString("11111111-2222-4333-8444-555555555555");
     private int passed;
     private int failed;
     private CommandSender output;
@@ -159,17 +165,85 @@ final class BridgeCheckCommand implements AddonCommand {
                     ordinaryDragonFruitOnly.matches(craftEngineApple("customcrops:pitaya_silver_star")), false);
         }
 
+        PluginItem headByName = PluginItem.fromConfig("playerhead", "MLS_LBBH");
+        PluginItem headByLowerName = PluginItem.fromConfig("playerhead", "mls_lbbh");
+        PluginItem headByUuid = PluginItem.fromConfig("playerhead", TEST_PLAYER_ID.toString());
+        PluginItem headAlternatives = PluginItem.fromConfig("playerhead", "Somebody|MLS_LBBH");
+        if (headByName != null && headByLowerName != null && headByUuid != null && headAlternatives != null) {
+            ItemStack ownerHead = playerHead(TEST_PLAYER_ID, "MLS_LBBH");
+            ItemStack otherHead = playerHead(OTHER_PLAYER_ID, "Somebody");
+            expect("playerhead：按玩家名匹配具体玩家头", headByName.matches(ownerHead), true);
+            expect("playerhead：玩家名不区分大小写", headByLowerName.matches(ownerHead), true);
+            expect("playerhead：按 UUID 匹配具体玩家头", headByUuid.matches(ownerHead), true);
+            expect("playerhead：竖线列表接受列出的任一玩家",
+                    headAlternatives.matches(ownerHead) && headAlternatives.matches(otherHead), true);
+            expect("playerhead：拒绝另一位玩家的头", headByName.matches(otherHead), false);
+            expect("playerhead：拒绝仅冒用显示名的其他人头颅",
+                    headByName.matches(renamedHead(OTHER_PLAYER_ID, "Somebody", "MLS_LBBH")), false);
+            expect("playerhead：拒绝没有主人档案的普通玩家头",
+                    headByName.matches(new ItemStack(Material.PLAYER_HEAD)), false);
+            expect("playerhead：拒绝其他生物头颅",
+                    headByName.matches(new ItemStack(Material.ZOMBIE_HEAD)), false);
+            expect("playerhead：拒绝改为玩家名的纸张", headByName.matches(renamedPaper("MLS_LBBH")), false);
+            expect("playerhead：UUID 写法不接受另一玩家的头",
+                    headByUuid.matches(playerHead(OTHER_PLAYER_ID, "MLS_LBBH")), false);
+        }
+
         // BreweryX passes the subcommand name itself in args[0].
         // Optional: /brewery bridgecheck <recipeId> verifies the matcher actually loaded from
         // recipes.yml and/or cauldron.yml, rather than only a freshly constructed test matcher.
         if (args.length > 1) {
-            checkLoadedDragonFruitMatcher(args[1]);
+            boolean foundPlayerHead = checkLoadedPlayerHeadMatchers(args[1]);
+            if (!foundPlayerHead) {
+                checkLoadedDragonFruitMatcher(args[1]);
+            }
         }
 
         sender.sendMessage("[Bridge] 自检完成: " + passed + " 通过, " + failed + " 失败");
         if (failed > 0) {
             plugin.getLogger().warning("[Bridge] bridgecheck failed=" + failed + ", passed=" + passed);
         }
+    }
+
+    private boolean checkLoadedPlayerHeadMatchers(String recipeId) {
+        BRecipe normal = BRecipe.getById(recipeId);
+        BCauldronRecipe cauldron = findCauldron(recipeId);
+        boolean found = false;
+        if (normal != null) {
+            found |= checkPlayerHeadIngredients("普通酿造 " + recipeId, normal.getIngredients());
+        }
+        if (cauldron != null) {
+            found |= checkPlayerHeadIngredients("锅酿 " + recipeId, cauldron.getIngredients());
+        }
+        return found;
+    }
+
+    private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {
+        boolean found = false;
+        for (RecipeItem ingredient : ingredients) {
+            if (!(ingredient instanceof PluginItem pluginItem)
+                    || !"playerhead".equalsIgnoreCase(pluginItem.getPlugin())) {
+                continue;
+            }
+            found = true;
+            String token = pluginItem.getPlugin() + ":" + pluginItem.getItemId();
+            output.sendMessage("[Bridge] " + label + " 原料: " + token + " x" + ingredient.getAmount());
+            for (String candidate : pluginItem.getItemId().split("\\|", -1)) {
+                String wanted = candidate.trim();
+                if (wanted.isEmpty()) {
+                    continue;
+                }
+                UUID wantedId = parseUuid(wanted);
+                ItemStack matching = wantedId == null
+                        ? playerHead(TEST_PLAYER_ID, wanted)
+                        : playerHead(wantedId, "MatcherHead");
+                expect(label + "：已加载的 playerhead:" + wanted + " 接受对应玩家头",
+                        pluginItem.matches(matching), true);
+            }
+            expect(label + "：已加载的 playerhead 拒绝无关玩家头",
+                    pluginItem.matches(playerHead(OTHER_PLAYER_ID, "OtherHead")), false);
+        }
+        return found;
     }
 
     private void checkLoadedDragonFruitMatcher(String recipeId) {
@@ -289,6 +363,31 @@ final class BridgeCheckCommand implements AddonCommand {
         meta.setDisplayName(name);
         item.setItemMeta(meta);
         return item;
+    }
+
+    private static ItemStack playerHead(UUID ownerId, String ownerName) {
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta meta = (SkullMeta) item.getItemMeta();
+        PlayerProfile profile = Bukkit.createProfile(ownerId, ownerName);
+        meta.setPlayerProfile(profile);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static ItemStack renamedHead(UUID ownerId, String ownerName, String displayName) {
+        ItemStack item = playerHead(ownerId, ownerName);
+        SkullMeta meta = (SkullMeta) item.getItemMeta();
+        meta.setDisplayName(displayName);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static UUID parseUuid(String value) {
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private static ItemStack potion(Material form, PotionType baseType, String displayName) {

@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.2.0 — 2026-12-27
+
+### Added
+
+- Specific player-head ingredients via `playerhead:<player-name>` or `playerhead:<uuid>`, including quoted `|` lists such as `'playerhead:Alice|Bob/1'`. The matcher reads the real `PLAYER_HEAD`'s stored player profile (with legacy owning-player fallback), ignores display name/lore/model data, compares names case-insensitively, and rejects another player's head, renamed lookalikes, ownerless heads, mob heads, and non-head items.
+- Ten player-head checks in `/brewery bridgecheck`, bringing the default self-test to 49 checks. The optional `/brewery bridgecheck <recipe-id>` now detects loaded `playerhead:` ingredients and validates the parsed owner tokens against constructed matching and non-matching heads.
+
+### Changed
+
+- Bridge add-on version is `1.2.0`. It registers a third ingredient prefix, `playerhead:`, alongside `craftengine:` and `mcpotion:`. BreweryX's built-in generic `PLAYER_HEAD` behaviour is unchanged.
+- README (English and Simplified Chinese) and build output names updated for v1.2.0.
+
+### Distributions
+
+- Folia 26.3 build 31: `BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar`, runtime-tested with BreweryX 3.7.1. Default `/brewery bridgecheck` passed 49/49. A normal recipe containing `playerhead:MLS_LBBH/1` was temporarily enabled; `/brewery bridgecheck test` passed 51/51 (the 49 base checks plus loaded-recipe acceptance and unrelated-owner rejection), after which the recipe was restored to `enabled: false`.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.2.0-folia26.2.jar`, compiled from the same sources against the Folia 26.2 API; compile-validated only. Install only the build matching your server core.
+
 ## v1.1.2 — 2026-12-27
 
 ### Changed

@@ -4,7 +4,7 @@
 
 ## English
 
-A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine items** as ingredients and select poison potions by their **real potion data**, not their display names. Since v1.1.0, one ingredient entry can also accept several item qualities or variants.
+A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine items** and **specific players' heads** as ingredients, and select poison potions by their **real potion data**, not their display names. Since v1.1.0, one ingredient entry can also accept several item qualities or variants.
 
 > Community project. Not affiliated with or endorsed by BreweryX, Paper, Folia, CraftEngine, or any other project mentioned here. This repository contains the bridge add-on's source code only; it does not bundle or redistribute those projects or any server configuration.
 
@@ -15,6 +15,7 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 | `craftengine:<item-id>` | Reads the item's `craftengine:id` from its `minecraft:custom_data` component and matches the ID exactly, independently of its display name or vanilla material. |
 | `craftengine:<id1>\|<id2>\|...` | Accepts any one of the explicitly listed CraftEngine IDs in a single ingredient entry (v1.1.0+). |
 | `mcpotion:poison` and variants | Matches poison potions by their real effect, base potion type, and bottle form, independently of the display name. |
+| `playerhead:<player-name-or-uuid>` | Matches a real `PLAYER_HEAD` by the owner saved in its player profile. Names are case-insensitive; UUIDs are supported, and a `\|` list accepts any listed owner (v1.2.0+). |
 
 - No implicit wildcards. Unlisted IDs, seeds, ordinary items, and unrelated items merely renamed to the same text do not match.
 - No network requests, extra files, or telemetry. Item data, effects, and brewing times are not modified.
@@ -22,9 +23,9 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 
 ## Compatibility
 
-- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.1.2 loaded on this stack and ran its 39-check self-test successfully, including raw-component checks for both Farmer's Delight tomato and cabbage.
-- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar`.
-- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.1.2-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.1.2 companion build is compile-validated; run `/brewery bridgecheck` after installing and test your actual recipes before relying on it in production.
+- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.2.0 loaded on this stack and passed all 49 default self-checks. A normal recipe containing `playerhead:MLS_LBBH/1` was temporarily enabled to validate the loaded matcher (including acceptance of the owner's head and rejection of another player's head), then restored to its original disabled setting.
+- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar`.
+- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.2.0-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.2.0 companion build is compile-validated; run `/brewery bridgecheck` after installing and test your actual recipes before relying on it in production.
 - As of 2026-12-27, PaperMC lists Folia 26.2 as `UNSUPPORTED` (last build 26.2-7, 2026-08-25). The companion JAR is provided for existing servers; new deployments should prefer supported Folia 26.3.
 - Other BreweryX, Paper, Folia, Minecraft, or CraftEngine versions have not been tested. Recompile against the exact BreweryX and server API versions you use, then test on a staging server.
 - The package name remains `local.folia.bridge` for upgrade continuity. It does not refer to a local server path or deployment.
@@ -32,7 +33,7 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 ## Installation
 
 1. Stop the server and back up `plugins/BreweryX/` and your world data.
-2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.1.2-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
+2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.2.0-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
 3. Fully restart the server. Confirm the log contains `BreweryX-CraftEngine-Bridge` and `Ingredient matchers ready`.
 4. Keep only one bridge JAR installed. Remove older versions and never install both core-specific builds together. Do not overwrite BreweryX's main JAR with the add-on.
 
@@ -106,6 +107,41 @@ Matching rules:
 - `long_poison` and `strong_poison` check only the base potion type: not custom effect level/duration and not bottle form. Use the first four entries if you need to restrict the form.
 - In v1.1.0+, `|` is for CraftEngine ID lists; do not use it for `mcpotion:`.
 
+## Specific player heads as ingredients
+
+Since v1.2.0, `playerhead:` matches a genuine player head by the owner stored in its skull profile. This is a separate matcher from BreweryX's built-in `PLAYER_HEAD` material; existing `PLAYER_HEAD` lines keep their original behaviour.
+
+Normal brewing (`recipes.yml`), requiring one head owned by `MLS_LBBH`:
+
+```yaml
+    ingredients:
+    - playerhead:MLS_LBBH/1
+```
+
+The `/1` is the ingredient amount. Cauldron recipes (`cauldron.yml`) omit the amount, just like other BreweryX ingredients:
+
+```yaml
+    ingredients:
+    - playerhead:MLS_LBBH
+```
+
+You can use a player's UUID instead of the name, or list several acceptable owners in one `|`-separated entry. Quote the whole value and do not put spaces around `|`:
+
+```yaml
+    ingredients:
+    - playerhead:5b601f2b-873c-47af-94a9-9447f9cb2c8d/1
+    - 'playerhead:Alice|Bob/1'
+```
+
+For cauldron brewing, omit `/1` in the same way as above. A mixed list of names and UUIDs is also allowed.
+
+- The item must be a real `PLAYER_HEAD` with a skull owner profile (or legacy owning-player data). A renamed item, a renamed head owned by somebody else, an ownerless generic player head, and a zombie/skeleton head do not match.
+- Player names are compared case-insensitively against the owner name saved in the head's profile. UUIDs are compared as actual owner UUIDs.
+- For a name entry, use the name recorded in the head profile. UUID matching is the stable option if a player may rename their account.
+- Display name, lore, custom model data, and who is currently holding the head are ignored.
+- A `|` list accepts any listed owner name or UUID. There is no prefix/wildcard syntax and no ownership inheritance.
+- `playerhead:` is provided by this add-on; BreweryX does not define it on its own. The generic BreweryX `PLAYER_HEAD` matcher is not changed or disabled.
+
 ## Administrator diagnostics
 
 A player with `brewery.admin` or the server console can run:
@@ -115,14 +151,15 @@ A player with `brewery.admin` or the server console can run:
 /brewery bridgecheck <recipe-id>
 ```
 
-- Without an argument, this tests the built-in matcher samples and also reports whether the development sample recipes `douzhi` and `vegetable_juice` are loaded. The v1.1.2 sample juice expects Farmer's Delight tomato and cabbage (`farmersdelight:tomato` and `farmersdelight:cabbage`). Those recipe IDs and sample ingredients are **not installation requirements**. Missing or differently configured sample recipes on your server do not mean the matcher is broken. Focus on the independent behavior checks or your own recipes.
+- Without an argument, this tests the built-in matcher samples and also reports whether the development sample recipes `douzhi` and `vegetable_juice` are loaded. The v1.1.2 sample juice expects Farmer's Delight tomato and cabbage (`farmersdelight:tomato` and `farmersdelight:cabbage`). Those recipe IDs and sample ingredients are **not installation requirements**. Missing or differently configured sample recipes on your server do not mean the matcher is broken. Focus on the independent behavior checks or your own recipes. Since v1.2.0 the default self-test has 49 checks, including ten for `playerhead:`.
 - Since v1.1.1, the check records whether raw custom-data access is available and builds its CraftEngine samples in the real root `minecraft:custom_data` shape. It also verifies that those samples have no nested Bukkit PDC value, that renamed items with the right ID still match, that lookalikes do not match, that legacy nested PDC samples remain readable, and that the renamed-apple fallback still works. Since v1.1.2 it additionally checks real-shape Farmer's Delight tomato and cabbage and builds the legacy KaleidoscopeCookery matcher separately for its compatibility regression.
-- With a recipe ID, it checks the loaded normal/cauldron matcher for that recipe against the sample dragon-fruit ID group: normal, gold-star, and silver-star should be accepted while seeds are rejected. This is tied to that sample ID group and does not replace testing your own items.
+- With a recipe ID, if the loaded normal or cauldron recipe contains a `playerhead:` ingredient, it prints the parsed owner tokens and verifies that a constructed head for each listed name/UUID is accepted and an unrelated head is rejected. This validates how BreweryX loaded your actual ingredient entry. The recipe must be enabled and loaded first.
+- If that recipe has no `playerhead:` ingredient, the command keeps the earlier dragon-fruit diagnostic: it checks the loaded normal/cauldron matcher against the sample ID group (normal, gold-star, and silver-star accepted, seeds rejected). That is tied to the sample group and does not replace testing your own items.
 - The command only diagnoses; it does not edit recipes or give items.
 
 ## Build from source
 
-You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.1.2 and does not download dependencies or install into the server.
+You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.2.0 and does not download dependencies or install into the server.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -137,7 +174,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` is the JDK root; `javac` and `jar` come from its `bin/` directory. Adjust `JavaRelease` for older APIs.
 - `FoliaVersion` is required and is written into the artifact name. Use `26.3` with a Folia 26.3 API and `26.2` with a Folia 26.2 API; choose the value that matches the `ServerDir` you compile against.
 - `AnnotationsJar` supplies compile-time `org.jetbrains:annotations` (for example 26.0.2 from Maven Central). It is optional if an `annotations-*.jar` already exists under the server's `libraries/`.
-- Output is `dist/BreweryX-CraftEngine-Bridge-1.1.2-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For a Folia 26.2 companion build, point `ServerDir` at an instance with the Folia 26.2 API and compatible BreweryX, compile with Java 25, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
+- Output is `dist/BreweryX-CraftEngine-Bridge-1.2.0-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For a Folia 26.2 companion build, point `ServerDir` at an instance with the Folia 26.2 API and compatible BreweryX, compile with Java 25, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
 - The project intentionally uses a small PowerShell build script rather than a Gradle wrapper or automatic release workflow.
 
 ## Project layout
@@ -148,6 +185,7 @@ src/main/java/local/folia/bridge/
   CraftEngineItemIds.java       Raw custom_data reader, PDC fallback, test sample helper
   CraftEnginePluginItem.java    Single ID, OR list, legacy tomato fallback
   PotionEffectPluginItem.java   Real potion data matching
+  PlayerHeadPluginItem.java     Specific player-owned PLAYER_HEAD matching
   BridgeCheckCommand.java       /brewery bridgecheck diagnostic
 build.ps1                       Compiles against installed server dependencies
 CHANGELOG.md
@@ -163,7 +201,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ## 简体中文
 
-这是一个轻量的 BreweryX 扩展，让 BreweryX 配方可以把**自定义 CraftEngine 物品**用作原料，并按**真实药水数据**而不是显示名称来选择剧毒药水。自 v1.1.0 起，同一条原料还可以接受多种品质或变种物品。
+这是一个轻量的 BreweryX 扩展，让 BreweryX 配方可以把**自定义 CraftEngine 物品**和**具体玩家的头颅**用作原料，并按**真实药水数据**而不是显示名称来选择剧毒药水。自 v1.1.0 起，同一条原料还可以接受多种品质或变种物品。
 
 > 社区项目，与 BreweryX、Paper、Folia、CraftEngine 或其他提及的项目没有隶属或官方认可关系。本仓库只包含桥接扩展的源代码，不打包或再分发这些项目，也不包含任何服务器配置。
 
@@ -174,6 +212,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 | `craftengine:<物品ID>` | 从物品的 `minecraft:custom_data` 组件读取 `craftengine:id`，按 ID 精确匹配，不依赖显示名称或原版底材。 |
 | `craftengine:<id1>\|<id2>\|...` | 在一条原料中接受列出的任意一个 CraftEngine ID（v1.1.0+）。 |
 | `mcpotion:poison` 及变体 | 根据真实药水效果、基础药水类型和瓶型匹配剧毒药水，不依赖显示名称。 |
+| `playerhead:<玩家名或UUID>` | 根据玩家头颅档案中保存的所有者匹配真实的 `PLAYER_HEAD`。玩家名不区分大小写，支持 UUID；用 `\|` 列表可在同一项接受多个所有者（v1.2.0+）。 |
 
 - 没有隐式通配符。未列出的 ID、种子、普通物品以及仅仅改成相同名字的其他物品都不会匹配。
 - 不发起网络请求、不生成额外文件、不收集遥测；不修改物品数据、效果或酿造耗时。
@@ -181,9 +220,9 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ### 兼容性
 
-- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。1.1.2 在该环境加载成功，39 项自检全部通过，其中包含农夫乐事番茄与卷心菜真实原始物品组件格式的检查。
-- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar`。
-- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.1.2-folia26.2.jar`。它与 26.3 版由同一份源码分别针对对应 Folia API 编译，文件名均明确标出目标核心版本。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.1.2 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试你的实际配方。
+- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.2.0 在该环境下加载成功，默认自检 49 项全部通过。另临时启用了一个包含 `playerhead:MLS_LBBH/1` 的普通酿造配方，验证已加载的匹配器会接受该玩家的头并拒绝其他玩家的头，验证后已恢复原先的禁用状态。
+- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar`。
+- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.2.0-folia26.2.jar`。它与 26.3 版由同一份源码分别针对对应 Folia API 编译，文件名均明确标出目标核心版本。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.2.0 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试你的实际配方。
 - 截至 2026-12-27，PaperMC 将 Folia 26.2 标为 `UNSUPPORTED`（最后构建 26.2-7，2026-08-25）。26.2 构建只为已有服务器提供；新部署优先使用仍受支持的 Folia 26.3。
 - 其他 BreweryX、Paper、Folia、Minecraft 或 CraftEngine 版本未测试。请针对你实际使用的 BreweryX 与服务器 API 重新编译，并先在测试服验证。
 - 为保持升级连续性，Java 包名仍为 `local.folia.bridge`，它不代表本地服务器路径或部署位置。
@@ -191,7 +230,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 ### 安装
 
 1. 停服，并备份 `plugins/BreweryX/` 和世界数据。
-2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.1.2-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
+2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.2.0-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
 3. 完整重启服务器。确认日志出现 `BreweryX-CraftEngine-Bridge` 和 `Ingredient matchers ready`。
 4. 只保留一个桥接 JAR。移除旧版本，不要同时安装两个不同核心的构建，也不要用扩展覆盖 BreweryX 主 JAR。
 
@@ -265,6 +304,41 @@ ingredients:
 - `long_poison` 与 `strong_poison` 只看基础药水类型，不看自定义效果等级/时长，也不看瓶型。需要限定瓶型时用前四项。
 - v1.1.0+ 中 `|` 只用于 CraftEngine ID 列表，不要用于 `mcpotion:`。
 
+### 把具体玩家的头颅作为原料
+
+v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真实的玩家头。它是本扩展提供的独立匹配器，不会改变 BreweryX 原有 `PLAYER_HEAD` 材料的行为；已有 `PLAYER_HEAD` 原料行继续按原方式工作。
+
+普通酿造（`recipes.yml`）需要 1 个属于 `MLS_LBBH` 的玩家头：
+
+```yaml
+    ingredients:
+    - playerhead:MLS_LBBH/1
+```
+
+`/1` 是原料数量。锅酿配方（`cauldron.yml`）与其他 BreweryX 原料一样省略数量：
+
+```yaml
+    ingredients:
+    - playerhead:MLS_LBBH
+```
+
+也可以用玩家 UUID，或在同一项中用 `|` 列出多个可接受的所有者。整个值用引号包住，`|` 两边不要加空格：
+
+```yaml
+    ingredients:
+    - playerhead:5b601f2b-873c-47af-94a9-9447f9cb2c8d/1
+    - 'playerhead:Alice|Bob/1'
+```
+
+锅酿同样去掉 `/1`，列表里也可以混用名字和 UUID。
+
+- 物品必须是带所有者档案（或旧版所有者数据）的真实 `PLAYER_HEAD`。改成玩家名的其他物品、所有者是别人的改名头颅、没有所有者档案的普通玩家头、僵尸或骷髅头都不会匹配。
+- 玩家名与头颅档案中保存的所有者名字比较，不区分大小写；UUID 按真实所有者 UUID 比较。
+- 用玩家名时，以头颅档案记录的名字为准。如果玩家可能改名，UUID 写法更稳定。
+- 不看物品显示名、描述、自定义模型数据，也不看当前是谁拿着这个头。
+- `|` 列表接受其中任意一个所有者名字或 UUID；没有前缀通配符，也不会继承所有权。
+- `playerhead:` 是本扩展注册的语法，BreweryX 本身不提供；原有通用 `PLAYER_HEAD` 匹配没有被修改或禁用。
+
 ### 管理员诊断
 
 拥有 `brewery.admin` 的玩家或服务器控制台可运行：
@@ -274,14 +348,15 @@ ingredients:
 /brewery bridgecheck <配方ID>
 ```
 
-- 不带参数时，测试内置匹配器样例，并报告开发样例配方 `douzhi` 与 `vegetable_juice` 是否已加载。v1.1.2 的果蔬汁样例要求农夫乐事 `farmersdelight:tomato` 和 `farmersdelight:cabbage`。这些配方 ID 和样例原料**不是安装要求**；自己服务器上没有或修改了样例配方不代表匹配器坏了。重点看独立行为检查和你自己的配方。
+- 不带参数时，测试内置匹配器样例，并报告开发样例配方 `douzhi` 与 `vegetable_juice` 是否已加载。v1.1.2 的果蔬汁样例要求农夫乐事 `farmersdelight:tomato` 和 `farmersdelight:cabbage`。这些配方 ID 和样例原料**不是安装要求**；自己服务器上没有或修改了样例配方不代表匹配器坏了。重点看独立行为检查和你自己的配方。自 v1.2.0 起，默认自检共 49 项，其中 10 项针对 `playerhead:`。
 - 自 v1.1.1 起，自检会记录原始自定义数据访问是否可用，并按真实根层 `minecraft:custom_data` 结构构造 CraftEngine 样例；还会确认这些样例不含嵌套 Bukkit PDC 值、拥有正确 ID 的改名物品仍能匹配、外观相似但 ID 不同的物品不会匹配、旧版嵌套 PDC 样例仍可读，以及旧改名苹果兼容继续有效。自 v1.1.2 起，会额外用真实结构检查农夫乐事番茄和卷心菜，并单独构造旧 KaleidoscopeCookery 匹配器做兼容回归。
-- 传入配方 ID 时，它会针对该配方的普通/锅酿已加载匹配器，检查样例火龙果组：普通、金星、银星应被接受，种子应被拒绝。这些检查只针对该样例 ID 组，不能代替测试你自己的物品。
+- 传入配方 ID 时，如果已加载的普通或锅酿配方包含 `playerhead:` 原料，会输出解析得到的所有者标记，并验证每个列出的玩家名/UUID 构造出的对应头颅会被接受、无关玩家的头会被拒绝。它能验证 BreweryX 实际加载你的原料写法是否正确；配方需先启用并成功加载。
+- 如果该配方不含 `playerhead:` 原料，则沿用之前的火龙果样例诊断：检查已加载的普通/锅酿匹配器是否接受普通、金星、银星并拒绝种子。这类检查只针对样例 ID 组，不能代替测试你自己的物品。
 - 该命令只做诊断，不会修改配方或发放物品。
 
 ### 从源码构建
 
-需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.1.2。
+需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.2.0。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -296,7 +371,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` 是 JDK 根目录，使用其 `bin/` 下的 `javac` 和 `jar`。旧 API 可调整 `JavaRelease`。
 - `FoliaVersion` 必填，并写入产物文件名。针对 Folia 26.3 API 编译用 `26.3`，针对 Folia 26.2 API 编译用 `26.2`；必须与传入 `ServerDir` 的核心匹配。
 - `AnnotationsJar` 用于提供编译期 `org.jetbrains:annotations`（例如 Maven Central 的 26.0.2）。若服务器 `libraries/` 已有 `annotations-*.jar`，可以省略。
-- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.1.2-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，把 `ServerDir` 指向带 Folia 26.2 API 和兼容 BreweryX 的服务器，用 Java 25 并传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
+- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.2.0-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.2.0-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，把 `ServerDir` 指向带 Folia 26.2 API 和兼容 BreweryX 的服务器，用 Java 25 并传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
 - 本项目有意使用简短的 PowerShell 构建脚本，不使用 Gradle wrapper 或自动发布工作流。
 
 ### 项目结构
@@ -307,6 +382,7 @@ src/main/java/local/folia/bridge/
   CraftEngineItemIds.java       原始 custom_data 读取、PDC 回退、自检样例工具
   CraftEnginePluginItem.java    单 ID、OR 列表、旧番茄兼容
   PotionEffectPluginItem.java   真实药水数据匹配
+  PlayerHeadPluginItem.java     按所有者匹配具体玩家头
   BridgeCheckCommand.java       /brewery bridgecheck 诊断
 build.ps1                       针对已安装的服务端依赖编译
 CHANGELOG.md
