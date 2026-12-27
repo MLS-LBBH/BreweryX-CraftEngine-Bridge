@@ -8,12 +8,10 @@ import com.dre.brewery.recipe.BRecipe;
 import com.dre.brewery.recipe.PluginItem;
 import com.dre.brewery.recipe.RecipeItem;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -25,7 +23,6 @@ import java.util.List;
  * Shows the ingredient objects BreweryX actually parsed and checks sample ItemStacks.
  */
 final class BridgeCheckCommand implements AddonCommand {
-    private static final NamespacedKey CE_ID = new NamespacedKey("craftengine", "id");
     private static final String ANY_DRAGON_FRUIT =
             "customcrops:pitaya|customcrops:pitaya_golden_star|customcrops:pitaya_silver_star";
     private int passed;
@@ -38,6 +35,8 @@ final class BridgeCheckCommand implements AddonCommand {
         passed = 0;
         failed = 0;
         sender.sendMessage("[Bridge] BreweryX-CraftEngine-Bridge 配方自检");
+        sender.sendMessage("[Bridge] 原始 custom_data 组件访问: "
+                + (CraftEngineItemIds.rawAccessAvailable() ? "可用" : "不可用"));
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
@@ -60,12 +59,22 @@ final class BridgeCheckCommand implements AddonCommand {
 
         if (tomatoFromRecipe != null && cauldronTomato != null && genericPoison != null
                 && potionFromRecipe != null && cauldronPotion != null) {
-            ItemStack realTomato = craftEnginePaper("kaleidoscopecookery:tomato", "随便改个名字");
-            expect("真实森罗物语番茄（按 craftengine:id）", tomatoFromRecipe.matches(realTomato), true);
+            // Regression for v1.1.0: real CraftEngine items put the id at the root of
+            // minecraft:custom_data, so their Bukkit PDC does NOT contain this key.
+            // These samples reproduce the real raw component, not the old nested PDC.
+            ItemStack realTomato = CraftEngineItemIds.withRawId(Material.PAPER, "kaleidoscopecookery:tomato");
+            expect("回归样本的ID位于 custom_data 根层（不是Bukkit PDC）",
+                    "kaleidoscopecookery:tomato".equals(CraftEngineItemIds.rawId(realTomato))
+                            && CraftEngineItemIds.persistentId(realTomato) == null, true);
+            expect("真实组件形态的番茄（按 craftengine:id）", tomatoFromRecipe.matches(realTomato), true);
+            expect("改过显示名的真实组件番茄也能识别",
+                    tomatoFromRecipe.matches(craftEnginePaper("kaleidoscopecookery:tomato", "随便改个名字")), true);
             expect("配方解析后的番茄同样识别", cauldronTomato.matches(realTomato), true);
             expect("普通纸不能冒充番茄", tomatoFromRecipe.matches(new ItemStack(Material.PAPER)), false);
             expect("别的 CraftEngine 物品不能冒充番茄",
                     tomatoFromRecipe.matches(craftEnginePaper("kaleidoscopecookery:cabbage", "番茄")), false);
+            expect("旧版自检的嵌套PDC样本仍可读取",
+                    tomatoFromRecipe.matches(craftEnginePaperInPdc("kaleidoscopecookery:tomato")), true);
             expect("之前发放的改名苹果番茄仍可用", tomatoFromRecipe.matches(renamedApple("番茄")), true);
             expect("普通苹果不匹配", tomatoFromRecipe.matches(new ItemStack(Material.APPLE)), false);
             expect("改名成番茄的普通纸也不匹配", tomatoFromRecipe.matches(renamedPaper("番茄")), false);
@@ -203,20 +212,27 @@ final class BridgeCheckCommand implements AddonCommand {
     }
 
     private static ItemStack craftEnginePaper(String id, String displayName) {
+        ItemStack item = CraftEngineItemIds.withRawId(Material.PAPER, id);
+        if (displayName != null) {
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(displayName);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /** The shape previously (incorrectly) used to imitate a CraftEngine item. */
+    private static ItemStack craftEnginePaperInPdc(String id) {
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(displayName);
-        meta.getPersistentDataContainer().set(CE_ID, PersistentDataType.STRING, id);
+        meta.getPersistentDataContainer().set(CraftEngineItemIds.PERSISTENT_KEY,
+                org.bukkit.persistence.PersistentDataType.STRING, id);
         item.setItemMeta(meta);
         return item;
     }
 
     private static ItemStack craftEngineApple(String id) {
-        ItemStack item = new ItemStack(Material.APPLE);
-        ItemMeta meta = item.getItemMeta();
-        meta.getPersistentDataContainer().set(CE_ID, PersistentDataType.STRING, id);
-        item.setItemMeta(meta);
-        return item;
+        return CraftEngineItemIds.withRawId(Material.APPLE, id);
     }
 
     private static ItemStack renamedApple(String name) {

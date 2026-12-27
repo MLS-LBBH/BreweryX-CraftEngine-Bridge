@@ -1,5 +1,5 @@
 # Security
 
-本附加组件不访问网络、不读取或写入额外文件，也不收集遥测数据。它只在 BreweryX 加载配方时注册原料匹配器，并提供一个受 `brewery.admin` 权限保护的诊断命令。
+This add-on does not make network requests, read or write additional files, or collect telemetry. It registers ingredient matchers when BreweryX loads recipes and provides a diagnostic command protected by the `brewery.admin` permission.
 
-请不要在 Issue 中粘贴服务器地址、RCON 密码、登录令牌、玩家个人数据或未脱敏的完整配置。若发现安全问题，请通过仓库的 GitHub Security Advisory 私下报告（仓库启用该功能时），或在 Issue 中只描述影响并请求私下联系。
+Please do not paste server addresses, RCON passwords, login tokens, player data, or unredacted configuration into an issue. If you find a security problem, report it privately through this repository's GitHub Security Advisory when available; otherwise open an issue that describes only the impact and asks for a private contact channel.

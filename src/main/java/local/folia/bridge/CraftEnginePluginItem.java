@@ -3,10 +3,8 @@ package local.folia.bridge;
 import com.dre.brewery.recipe.PluginItem;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Locale;
 import java.util.Set;
@@ -22,7 +20,6 @@ import java.util.Set;
  * Multiple ids:   craftengine:customcrops:pitaya|customcrops:pitaya_silver_star/4
  */
 final class CraftEnginePluginItem extends PluginItem {
-    private static final NamespacedKey CRAFTENGINE_ITEM_ID = new NamespacedKey("craftengine", "id");
     private static final String COOKERY_TOMATO_ID = "kaleidoscopecookery:tomato";
     private static final Set<String> LEGACY_TOMATO_NAMES = Set.of("番茄", "番茄（银星）", "番茄（金星）");
 
@@ -40,8 +37,10 @@ final class CraftEnginePluginItem extends PluginItem {
             return false;
         }
 
-        String craftEngineId = meta.getPersistentDataContainer()
-                .get(CRAFTENGINE_ITEM_ID, PersistentDataType.STRING);
+        // CraftEngine stores craftengine:id at the ROOT of minecraft:custom_data,
+        // not under PublicBukkitValues. Reading only Bukkit's PDC returns null
+        // for real CraftEngine items and makes every recipe silently reject them.
+        String craftEngineId = CraftEngineItemIds.find(item);
         boolean acceptsLegacyTomato = false;
         for (String candidate : configuredIds.split("\\|", -1)) {
             String wantedId = candidate.trim();

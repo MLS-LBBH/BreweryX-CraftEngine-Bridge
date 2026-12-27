@@ -56,7 +56,7 @@ Write-Host "Compiling with $javac"
 & $javac "--release" $JavaRelease -encoding UTF-8 -parameters -cp $classpathText -d $classes @sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
 
-$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.1.0.jar"
+$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.1.1.jar"
 if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Force }
 & $jarTool --create --file $output -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }
