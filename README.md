@@ -4,7 +4,7 @@
 
 ## English
 
-A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine items** and **specific players' heads** as ingredients, and select poison potions by their **real potion data**, not their display names. Since v1.1.0, one ingredient entry can also accept several item qualities or variants.
+A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine items** and **specific players' heads** as ingredients, and select poison potions by their **real potion data**, not their display names. Since v1.1.0, one ingredient entry can also accept several item qualities or variants. Since v1.3.0, it includes an optional cauldron clock that can start at one minute and show the seconds within the current BreweryX cooking minute.
 
 > Community project. Not affiliated with or endorsed by BreweryX, Paper, Folia, CraftEngine, or any other project mentioned here. This repository contains the bridge add-on's source code only; it does not bundle or redistribute those projects or any server configuration.
 
@@ -18,14 +18,14 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 | `playerhead:<player-name-or-uuid>` | Matches a real `PLAYER_HEAD` by the owner saved in its player profile. Names are case-insensitive; UUIDs are supported, and a `\|` list accepts any listed owner (v1.2.0+). |
 
 - No implicit wildcards. Unlisted IDs, seeds, ordinary items, and unrelated items merely renamed to the same text do not match.
-- No network requests, extra files, or telemetry. Item data, effects, and brewing times are not modified.
+- No network requests or telemetry. The only generated file is the clock's `clock.yml`; item data, effects, BreweryX's cooking state, and brewing times are not modified.
 - No server addresses, accounts, secrets, or world data are included.
 
 ## Compatibility
 
-- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.2.2 loaded on this stack with both Farmer's Delight and KaleidoscopeCookery tomatoes configured in the juice recipes, and passed all 53 default self-checks. The PlayerHead runtime check with `playerhead:MLS_LBBH/1` was performed on v1.2.0 and the matching code is unchanged since v1.2.0.
-- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`.
-- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.2.2 companion build is compile-validated; run `/brewery bridgecheck` after installing and test your actual recipes before relying on it in production.
+- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.3.0 loaded on this stack, generated its clock configuration, logged the enabled clock settings, and passed all 53 default self-checks. The clock's formatting and state timing were exercised with a standalone Java check, but no player was online to perform an in-game right-click during the automated validation. The PlayerHead runtime check with `playerhead:MLS_LBBH/1` was performed on v1.2.0 and the matching code is unchanged since v1.2.0.
+- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar`.
+- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.3.0-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.3.0 companion build is compile-validated; run `/brewery bridgecheck` after installing and test your actual recipes before relying on it in production.
 - As of 2026-12-27, PaperMC lists Folia 26.2 as `UNSUPPORTED` (last build 26.2-7, 2026-08-25). The companion JAR is provided for existing servers; new deployments should prefer supported Folia 26.3.
 - Other BreweryX, Paper, Folia, Minecraft, or CraftEngine versions have not been tested. Recompile against the exact BreweryX and server API versions you use, then test on a staging server.
 - The package name remains `local.folia.bridge` for upgrade continuity. It does not refer to a local server path or deployment.
@@ -33,7 +33,7 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 ## Installation
 
 1. Stop the server and back up `plugins/BreweryX/` and your world data.
-2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
+2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.3.0-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
 3. Fully restart the server. Confirm the log contains `BreweryX-CraftEngine-Bridge` and `Ingredient matchers ready`.
 4. Keep only one bridge JAR installed. Remove older versions and never install both core-specific builds together. Do not overwrite BreweryX's main JAR with the add-on.
 
@@ -42,6 +42,44 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 The Modrinth distribution JAR contains a **comment-only `plugin.yml` at its archive root**. Modrinth's project validator requires a Bukkit/Paper plugin descriptor to list a server plugin, but a BreweryX add-on is not a standalone Bukkit plugin: this file declares no `main`, `name`, or `version` and is not a runnable plugin entry point. Keep installing the JAR in `plugins/BreweryX/addons/`; do not move it to `plugins/` and expect Bukkit to load it as a normal plugin. The add-on code, recipes, and BreweryX loading behaviour are unchanged.
 
 To roll back, stop the server and remove the add-on JAR. If you also want to revert recipe changes, restore your backed-up `recipes.yml` and/or `cauldron.yml`, then restart and check the log.
+
+## Cauldron clock
+
+BreweryX 3.7.1 only displays a cauldron's clock after its cooking state is greater than one minute. That threshold is hard-coded in BreweryX, with no configuration option or event that the bridge could use to change it. Since v1.3.0, the add-on supplies an optional replacement clock message; it does not modify BreweryX's JAR, language files, recipes, or cooking timers. The normal permission (`brewery.cauldron.time`) still applies.
+
+On first enable, the add-on generates `plugins/BreweryX/addons/BridgeAddon/clock.yml`. The defaults are:
+
+```yaml
+enabled: true
+start-at-one-minute: true
+show-seconds: true
+waiting-message: '&e这口锅才刚刚烧开。'
+minutes-message: '&e这口锅已经炖了 &6%minutes% &e分钟了。'
+seconds-message: '&e这口锅已经炖了 &6%minutes% &e分 &6%seconds% &e秒。'
+```
+
+| Option | Effect |
+| --- | --- |
+| `enabled` | `true` uses the add-on clock. `false`, or deleting the add-on, restores BreweryX's original clock behaviour. |
+| `start-at-one-minute` | `true` shows the clock as soon as BreweryX credits **1 whole minute**. `false` uses BreweryX's original threshold: the waiting message below 2 minutes, then whole-minute messages from 2 minutes. |
+| `show-seconds` | `true` uses `seconds-message`, showing whole minutes plus seconds within the current minute. `false` uses `minutes-message`; `%seconds%` is then not used. |
+| `waiting-message` | Message while the real BreweryX state is below the selected starting threshold. |
+| `minutes-message` | Template for whole-minute mode (`show-seconds: false`). |
+| `seconds-message` | Template for minute-and-second mode (`show-seconds: true`). |
+
+Placeholders apply to the two display messages:
+
+- `%minutes%` is BreweryX's actual credited whole-minute state. It is not a separate wall-clock timer.
+- `%seconds%` is `00`–`59`, the observed elapsed seconds within the current BreweryX cooking minute. It resets to `00` when BreweryX credits the next minute or lowers the state after an ingredient is added.
+- `%total_seconds%` is `minutes * 60 + seconds` (using the clamped seconds shown above).
+- Legacy `&` colour codes work in all three messages. An empty result sends no message. Messages are per-player text; edit the templates to change the language or wording.
+
+How the seconds are measured:
+
+- While the add-on is active, it begins tracking when BreweryX accepts the first ingredient into an empty, loaded cauldron. It observes that cauldron in its owning region every 5 ticks and refreshes when the clock is right-clicked.
+- BreweryX's real state is authoritative for whole minutes. The add-on never increments, resets, or saves that state. Its seconds counter advances only while the cauldron is heated, pauses when heating stops, and caps at `:59` so it never shows the next minute before BreweryX credits it.
+- Right-clicking with a clock on a tracked cauldron is handled by the add-on and does not run BreweryX's original clock message a second time. Other interactions, including cauldrons not tracked by this add-on, keep BreweryX's original behaviour.
+- Tracking starts for freshly started cauldrons after the add-on is enabled. Cauldrons already cooking before the add-on starts, or restored after a full restart, use BreweryX's original clock until their next fresh batch. `/brewery reload` reloads `clock.yml` without discarding active tracking sessions.
 
 ## Using CraftEngine items
 
@@ -164,7 +202,7 @@ A player with `brewery.admin` or the server console can run:
 
 ## Build from source
 
-You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.2.2 and does not download dependencies or install into the server.
+You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.3.0 and does not download dependencies or install into the server.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -179,7 +217,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` is the JDK root; `javac` and `jar` come from its `bin/` directory. Adjust `JavaRelease` for older APIs.
 - `FoliaVersion` is required and is written into the artifact name. Use `26.3` with a Folia 26.3 API and `26.2` with a Folia 26.2 API; choose the value that matches the `ServerDir` you compile against.
 - `AnnotationsJar` supplies compile-time `org.jetbrains:annotations` (for example 26.0.2 from Maven Central). It is optional if an `annotations-*.jar` already exists under the server's `libraries/`.
-- Output is `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For a Folia 26.2 companion build, point `ServerDir` at an instance with the Folia 26.2 API and compatible BreweryX, compile with Java 25, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
+- Output is `dist/BreweryX-CraftEngine-Bridge-1.3.0-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For a Folia 26.2 companion build, point `ServerDir` at an instance with the Folia 26.2 API and compatible BreweryX, compile with Java 25, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
 - The project intentionally uses a small PowerShell build script rather than a Gradle wrapper or automatic release workflow.
 
 ## Project layout
@@ -192,6 +230,9 @@ src/main/java/local/folia/bridge/
   PotionEffectPluginItem.java   Real potion data matching
   PlayerHeadPluginItem.java     Specific player-owned PLAYER_HEAD matching
   BridgeCheckCommand.java       /brewery bridgecheck diagnostic
+  CauldronClock.java            Optional configurable cauldron clock display
+src/main/resources/
+  clock.yml                     Default clock settings copied into new installations
 build.ps1                       Compiles against installed server dependencies
 CHANGELOG.md
 LICENSE
@@ -206,7 +247,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ## 简体中文
 
-这是一个轻量的 BreweryX 扩展，让 BreweryX 配方可以把**自定义 CraftEngine 物品**和**具体玩家的头颅**用作原料，并按**真实药水数据**而不是显示名称来选择剧毒药水。自 v1.1.0 起，同一条原料还可以接受多种品质或变种物品。
+这是一个轻量的 BreweryX 扩展，让 BreweryX 配方可以把**自定义 CraftEngine 物品**和**具体玩家的头颅**用作原料，并按**真实药水数据**而不是显示名称来选择剧毒药水。自 v1.1.0 起，同一条原料还可以接受多种品质或变种物品。自 v1.3.0 起，扩展还提供可选的炼药锅时钟，可以从 1 分钟起显示，并可显示当前这一分钟内的秒数。
 
 > 社区项目，与 BreweryX、Paper、Folia、CraftEngine 或其他提及的项目没有隶属或官方认可关系。本仓库只包含桥接扩展的源代码，不打包或再分发这些项目，也不包含任何服务器配置。
 
@@ -220,14 +261,14 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 | `playerhead:<玩家名或UUID>` | 根据玩家头颅档案中保存的所有者匹配真实的 `PLAYER_HEAD`。玩家名不区分大小写，支持 UUID；用 `\|` 列表可在同一项接受多个所有者（v1.2.0+）。 |
 
 - 没有隐式通配符。未列出的 ID、种子、普通物品以及仅仅改成相同名字的其他物品都不会匹配。
-- 不发起网络请求、不生成额外文件、不收集遥测；不修改物品数据、效果或酿造耗时。
+- 不发起网络请求、不收集遥测。唯一新生成的文件是时钟配置 `clock.yml`；不修改物品数据、效果、BreweryX 的烹饪状态或酿造耗时。
 - 不包含服务器地址、账号、密钥或世界数据。
 
 ### 兼容性
 
-- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.2.2 在该环境下加载成功，果蔬汁配方同时配置了农夫乐事和森罗物语的番茄，默认自检 53 项全部通过。玩家头实测在 v1.2.0 用 `playerhead:MLS_LBBH/1` 完成，玩家头匹配代码自 v1.2.0 起未改动。
-- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`。
-- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`。它与 26.3 版由同一份源码分别针对对应 Folia API 编译，文件名均明确标出目标核心版本。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.2.2 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试你的实际配方。
+- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.3.0 在该环境下加载成功，已生成时钟配置并在日志确认启用，默认自检 53 项全部通过。时钟格式与状态计时另用独立 Java 检查验证；自动化验证期间没有玩家在线，因此没有执行游戏内真人右键测试。玩家头实测在 v1.2.0 用 `playerhead:MLS_LBBH/1` 完成，玩家头匹配代码自 v1.2.0 起未改动。
+- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar`。
+- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.3.0-folia26.2.jar`。它与 26.3 版由同一份源码分别针对对应 Folia API 编译，文件名均明确标出目标核心版本。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.3.0 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试你的实际配方。
 - 截至 2026-12-27，PaperMC 将 Folia 26.2 标为 `UNSUPPORTED`（最后构建 26.2-7，2026-08-25）。26.2 构建只为已有服务器提供；新部署优先使用仍受支持的 Folia 26.3。
 - 其他 BreweryX、Paper、Folia、Minecraft 或 CraftEngine 版本未测试。请针对你实际使用的 BreweryX 与服务器 API 重新编译，并先在测试服验证。
 - 为保持升级连续性，Java 包名仍为 `local.folia.bridge`，它不代表本地服务器路径或部署位置。
@@ -235,7 +276,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 ### 安装
 
 1. 停服，并备份 `plugins/BreweryX/` 和世界数据。
-2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.2.2-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
+2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.3.0-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
 3. 完整重启服务器。确认日志出现 `BreweryX-CraftEngine-Bridge` 和 `Ingredient matchers ready`。
 4. 只保留一个桥接 JAR。移除旧版本，不要同时安装两个不同核心的构建，也不要用扩展覆盖 BreweryX 主 JAR。
 
@@ -244,6 +285,44 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 Modrinth 分发版 JAR 的根目录包含一个**只有注释的 `plugin.yml`**。Modrinth 的项目校验器要求服务器插件带有 Bukkit/Paper 插件描述文件才能以插件项目发布，但 BreweryX 扩展本身不是独立的 Bukkit 插件：该文件没有声明 `main`、`name` 或 `version`，也不是可运行的插件入口。仍然要把 JAR 安装到 `plugins/BreweryX/addons/`；不要把它直接放进 `plugins/` 当作普通 Bukkit 插件。扩展代码、配方与 BreweryX 的加载行为没有变化。
 
 回退时停服并移除扩展 JAR。如果也要还原配方修改，恢复备份的 `recipes.yml` 和/或 `cauldron.yml`，再启动并检查日志。
+
+### 炼药锅时钟
+
+BreweryX 3.7.1 只有在炼药锅的烹饪状态大于 1 分钟后才显示时钟。这个门槛写死在 BreweryX 里，没有可供桥接修改的配置项或事件。自 v1.3.0 起，扩展提供一个可选的时钟消息替换；它不修改 BreweryX 的 JAR、语言文件、配方或烹饪计时。仍沿用原来的权限（`brewery.cauldron.time`）。
+
+首次启用时会生成 `plugins/BreweryX/addons/BridgeAddon/clock.yml`，默认内容为：
+
+```yaml
+enabled: true
+start-at-one-minute: true
+show-seconds: true
+waiting-message: '&e这口锅才刚刚烧开。'
+minutes-message: '&e这口锅已经炖了 &6%minutes% &e分钟了。'
+seconds-message: '&e这口锅已经炖了 &6%minutes% &e分 &6%seconds% &e秒。'
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `enabled` | `true` 使用扩展时钟；改成 `false` 或移除扩展即恢复 BreweryX 原版时钟。 |
+| `start-at-one-minute` | `true`：BreweryX 实际累计到 **1 整分钟**就开始显示；`false`：沿用原版门槛，低于 2 分钟显示等待消息，从 2 分钟起显示整分钟。 |
+| `show-seconds` | `true` 使用 `seconds-message`，显示整分钟数及当前分钟已过去的秒数；`false` 使用 `minutes-message`，不显示秒。 |
+| `waiting-message` | 实际状态尚未达到所选起始门槛时的消息。 |
+| `minutes-message` | 整分钟模式（`show-seconds: false`）的模板。 |
+| `seconds-message` | 分秒模式（`show-seconds: true`）的模板。 |
+
+两条显示消息支持这些占位符：
+
+- `%minutes%`：BreweryX 真实的整分钟烹饪状态，不是另起一个墙钟计时。
+- `%seconds%`：`00`–`59`，当前这一分钟里已观察到的加热秒数。BreweryX 记入下一分钟，或因加料使状态回退时归零。
+- `%total_seconds%`：`分钟数 × 60 + 当前显示的秒数`。
+- 三条消息都支持传统 `&` 颜色代码；结果为空时不发送消息。消息发给点击时钟的玩家，可自行修改模板来改语言或措辞。
+
+秒数的计算方式：
+
+- 扩展启用后，在 BreweryX 接受空锅的第一份原料时开始跟踪这口已加载的锅；每 5 tick 在锅所属的 region 中观察一次，玩家右键时钟时也会即时刷新。
+- 整分钟数以 BreweryX 的真实状态为准。扩展不会增加、重置或保存该状态。秒数只在锅受热时累加，停火后暂停，最多显示到 `:59`，不会在 BreweryX 尚未记入下一分钟时提前报分钟。
+- 右键点击被跟踪的炼药锅时，扩展接管并取消本次原版时钟消息，避免重复；其他交互和未被跟踪的锅保持 BreweryX 原样。
+- 只有扩展启用后新投料的锅建立跟踪。启用扩展前已经在煮的锅，或完整重启后从存档恢复的锅，在下一次新开一锅前仍使用 BreweryX 原版时钟。`/brewery reload` 会重新读取 `clock.yml`，并保留正在进行的跟踪会话。
 
 ### 使用 CraftEngine 物品
 
@@ -366,7 +445,7 @@ v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真�
 
 ### 从源码构建
 
-需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.2.2。
+需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.3.0。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -381,7 +460,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` 是 JDK 根目录，使用其 `bin/` 下的 `javac` 和 `jar`。旧 API 可调整 `JavaRelease`。
 - `FoliaVersion` 必填，并写入产物文件名。针对 Folia 26.3 API 编译用 `26.3`，针对 Folia 26.2 API 编译用 `26.2`；必须与传入 `ServerDir` 的核心匹配。
 - `AnnotationsJar` 用于提供编译期 `org.jetbrains:annotations`（例如 Maven Central 的 26.0.2）。若服务器 `libraries/` 已有 `annotations-*.jar`，可以省略。
-- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.2.2-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，把 `ServerDir` 指向带 Folia 26.2 API 和兼容 BreweryX 的服务器，用 Java 25 并传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
+- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.3.0-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，把 `ServerDir` 指向带 Folia 26.2 API 和兼容 BreweryX 的服务器，用 Java 25 并传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
 - 本项目有意使用简短的 PowerShell 构建脚本，不使用 Gradle wrapper 或自动发布工作流。
 
 ### 项目结构
@@ -394,6 +473,9 @@ src/main/java/local/folia/bridge/
   PotionEffectPluginItem.java   真实药水数据匹配
   PlayerHeadPluginItem.java     按所有者匹配具体玩家头
   BridgeCheckCommand.java       /brewery bridgecheck 诊断
+  CauldronClock.java            可选的炼药锅时钟显示
+src/main/resources/
+  clock.yml                     新安装时生成时钟配置所用的默认值
 build.ps1                       针对已安装的服务端依赖编译
 CHANGELOG.md
 LICENSE

@@ -1,0 +1,21 @@
+# BreweryX-CraftEngine-Bridge — cauldron clock display
+# 炼药锅时钟显示。分钟数使用 BreweryX 真实的烹饪进度；本插件只改变时钟消息。
+
+# true = use the bridge clock display; false = use BreweryX's original clock.
+enabled: true
+
+# true  = show the clock as soon as BreweryX credits 1 minute of cooking.
+# false = keep BreweryX's original threshold (its state must be greater than 1 minute).
+start-at-one-minute: true
+
+# true  = "X minutes Y seconds": BreweryX's whole cooked minutes plus the seconds
+#         elapsed within the current minute (seconds pause while the cauldron is unheated).
+# false = whole BreweryX minutes only.
+show-seconds: true
+
+# Legacy '&' color codes work in all three messages.
+# Placeholders: %minutes% = BreweryX's cooked whole minutes, %seconds% = 00..59,
+#               %total_seconds% = cooked minutes * 60 + the seconds shown.
+waiting-message: '&e这口锅才刚刚烧开。'
+minutes-message: '&e这口锅已经炖了 &6%minutes% &e分钟了。'
+seconds-message: '&e这口锅已经炖了 &6%minutes% &e分 &6%seconds% &e秒。'

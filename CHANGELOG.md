@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.3.0 — 2026-12-27
+
+### Added
+
+- Optional cauldron clock display, configured in `plugins/BreweryX/addons/BridgeAddon/clock.yml`. BreweryX 3.7.1 hard-codes its two-minute display threshold in `BCauldron`; the bridge leaves BreweryX untouched and handles only the player's clock message for cauldrons it tracks.
+- `enabled` (default `true`): use the add-on clock or let BreweryX handle it as before.
+- `start-at-one-minute` (default `true`): start showing at BreweryX's real 1-minute state. Set it to `false` for the original threshold (waiting message below 2 minutes; whole-minute messages from 2 minutes).
+- `show-seconds` (default `true`): use `seconds-message` with `%minutes%`, `%seconds%` (`00`–`59`), and `%total_seconds%`. Set it to `false` to use `minutes-message` with whole minutes only.
+- Configurable `waiting-message`, `minutes-message`, and `seconds-message` with legacy `&` colour codes. Defaults are the original Chinese clock messages adapted for whole minutes and minutes-plus-seconds.
+- `CauldronClock.java` and the bundled default `clock.yml` resource. The clock uses BreweryX's actual `BCauldron` state as its authoritative minute counter; it never writes cooking state, timers, recipes, or BreweryX language files.
+
+### Timing behaviour
+
+- Active cauldrons are observed every 5 ticks in their owning Folia region after BreweryX accepts the first ingredient into an empty cauldron. Clock right-clicks refresh immediately.
+- The seconds gauge advances only while the cauldron is heated, pauses when heat is removed, resets when BreweryX's state changes, and caps at `:59` until BreweryX credits another full minute. It is a within-minute display, not an independent wall-clock countdown or a change to brewing time.
+- Existing cauldrons that were already cooking before the add-on was enabled, or restored in progress after a full restart, keep BreweryX's original clock until their next fresh batch. `/brewery reload` reloads the clock settings without discarding active tracking sessions. Removing the JAR or setting `enabled: false` restores BreweryX's original clock.
+- No new command or permission: clock clicks still require `brewery.cauldron.time`; `/brewery bridgecheck` remains the existing 53-match diagnostic.
+
+### Validation and distributions
+
+- Folia 26.3 build 31 with BreweryX 3.7.1: `BreweryX-CraftEngine-Bridge-1.3.0-folia26.3.jar` (27016 bytes, SHA-256 `20977048237480b7f25dc6f37868b0ffb751a188432646ffb85496ec9fb2e698`). Loaded with the clock enabled from one minute at seconds precision; config generation and startup log verified, `/brewery bridgecheck` passed 53/53, and server health reported TPS 20 with 0 players online. Clock rendering and simulated state/heating timing passed a standalone Java harness; no live player right-click was available during automated validation.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.3.0-folia26.2.jar` (27016 bytes, SHA-256 `5d1b765704308273d571abe20c75b6d331ab7b7d763e866083a3fcfd00c17fd9`), compiled separately against the Folia 26.2 API; compile-validated only.
+- README (English and Simplified Chinese) documents configuration, placeholders, timing semantics, compatibility, and build names for v1.3.0. Install only the JAR matching the server's Folia core, in `plugins/BreweryX/addons/`.
+
 ## v1.2.2 — 2026-12-27
 
 ### Packaging
