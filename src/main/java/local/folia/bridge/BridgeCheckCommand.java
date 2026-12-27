@@ -25,6 +25,9 @@ import java.util.List;
 final class BridgeCheckCommand implements AddonCommand {
     private static final String ANY_DRAGON_FRUIT =
             "customcrops:pitaya|customcrops:pitaya_golden_star|customcrops:pitaya_silver_star";
+    private static final String FARMERSDELIGHT_TOMATO = "farmersdelight:tomato";
+    private static final String FARMERSDELIGHT_CABBAGE = "farmersdelight:cabbage";
+    private static final String LEGACY_COOKERY_TOMATO = "kaleidoscopecookery:tomato";
     private int passed;
     private int failed;
     private CommandSender output;
@@ -45,39 +48,68 @@ final class BridgeCheckCommand implements AddonCommand {
                 ? null : douzhiCauldron.getIngredients(), "mcpotion", "poison");
         RecipeItem tomatoFromRecipe = inspectRecipe("普通酿造 vegetable_juice", BRecipe.getById("vegetable_juice") == null
                 ? null : BRecipe.getById("vegetable_juice").getIngredients(),
-                "craftengine", "kaleidoscopecookery:tomato");
+                "craftengine", FARMERSDELIGHT_TOMATO);
+        RecipeItem cabbageFromRecipe = inspectRecipe("普通酿造 vegetable_juice 卷心菜", BRecipe.getById("vegetable_juice") == null
+                ? null : BRecipe.getById("vegetable_juice").getIngredients(),
+                "craftengine", FARMERSDELIGHT_CABBAGE);
         BCauldronRecipe juiceCauldron = findCauldron("vegetable_juice");
         RecipeItem cauldronTomato = inspectRecipe("锅酿 vegetable_juice", juiceCauldron == null
                 ? null : juiceCauldron.getIngredients(),
-                "craftengine", "kaleidoscopecookery:tomato");
+                "craftengine", FARMERSDELIGHT_TOMATO);
+        RecipeItem cauldronCabbage = inspectRecipe("锅酿 vegetable_juice 卷心菜", juiceCauldron == null
+                ? null : juiceCauldron.getIngredients(),
+                "craftengine", FARMERSDELIGHT_CABBAGE);
 
         RecipeItem genericPoison = PluginItem.fromConfig("mcpotion", "poison");
         RecipeItem splashOnly = PluginItem.fromConfig("mcpotion", "splash_poison");
         RecipeItem lingeringOnly = PluginItem.fromConfig("mcpotion", "lingering_poison");
         RecipeItem longOnly = PluginItem.fromConfig("mcpotion", "long_poison");
         RecipeItem strongOnly = PluginItem.fromConfig("mcpotion", "strong_poison");
+        RecipeItem legacyCookeryTomato = PluginItem.fromConfig("craftengine", LEGACY_COOKERY_TOMATO);
 
-        if (tomatoFromRecipe != null && cauldronTomato != null && genericPoison != null
+        if (tomatoFromRecipe != null && cabbageFromRecipe != null
+                && cauldronTomato != null && cauldronCabbage != null
+                && legacyCookeryTomato != null && genericPoison != null
                 && potionFromRecipe != null && cauldronPotion != null) {
             // Regression for v1.1.0: real CraftEngine items put the id at the root of
             // minecraft:custom_data, so their Bukkit PDC does NOT contain this key.
             // These samples reproduce the real raw component, not the old nested PDC.
-            ItemStack realTomato = CraftEngineItemIds.withRawId(Material.PAPER, "kaleidoscopecookery:tomato");
+            ItemStack realTomato = CraftEngineItemIds.withRawId(Material.COOKED_BEEF, FARMERSDELIGHT_TOMATO);
             expect("回归样本的ID位于 custom_data 根层（不是Bukkit PDC）",
-                    "kaleidoscopecookery:tomato".equals(CraftEngineItemIds.rawId(realTomato))
+                    FARMERSDELIGHT_TOMATO.equals(CraftEngineItemIds.rawId(realTomato))
                             && CraftEngineItemIds.persistentId(realTomato) == null, true);
-            expect("真实组件形态的番茄（按 craftengine:id）", tomatoFromRecipe.matches(realTomato), true);
-            expect("改过显示名的真实组件番茄也能识别",
-                    tomatoFromRecipe.matches(craftEnginePaper("kaleidoscopecookery:tomato", "随便改个名字")), true);
-            expect("配方解析后的番茄同样识别", cauldronTomato.matches(realTomato), true);
-            expect("普通纸不能冒充番茄", tomatoFromRecipe.matches(new ItemStack(Material.PAPER)), false);
-            expect("别的 CraftEngine 物品不能冒充番茄",
-                    tomatoFromRecipe.matches(craftEnginePaper("kaleidoscopecookery:cabbage", "番茄")), false);
+            expect("真实组件形态的农夫乐事番茄（按 craftengine:id）", tomatoFromRecipe.matches(realTomato), true);
+            expect("改过显示名的农夫乐事番茄也能识别",
+                    tomatoFromRecipe.matches(renamedCraftEngineItem(Material.COOKED_BEEF,
+                            FARMERSDELIGHT_TOMATO, "随便改个名字")), true);
+            expect("锅酿配方解析后的农夫乐事番茄同样识别", cauldronTomato.matches(realTomato), true);
+            ItemStack realCabbage = CraftEngineItemIds.withRawId(Material.COOKED_BEEF, FARMERSDELIGHT_CABBAGE);
+            expect("普通酿造配方解析后的农夫乐事卷心菜识别真实组件",
+                    cabbageFromRecipe.matches(realCabbage), true);
+            expect("锅酿配方解析后的农夫乐事卷心菜识别真实组件",
+                    cauldronCabbage.matches(realCabbage), true);
+            expect("农夫乐事番茄与卷心菜不会互相冒充",
+                    !tomatoFromRecipe.matches(realCabbage) && !cabbageFromRecipe.matches(realTomato), true);
+            expect("普通熟牛肉不能冒充农夫乐事蔬菜",
+                    !tomatoFromRecipe.matches(new ItemStack(Material.COOKED_BEEF))
+                            && !cabbageFromRecipe.matches(new ItemStack(Material.COOKED_BEEF)), true);
+            expect("旧的森罗番茄ID不能冒充农夫乐事番茄",
+                    tomatoFromRecipe.matches(CraftEngineItemIds.withRawId(Material.COOKED_BEEF,
+                            LEGACY_COOKERY_TOMATO)), false);
             expect("旧版自检的嵌套PDC样本仍可读取",
-                    tomatoFromRecipe.matches(craftEnginePaperInPdc("kaleidoscopecookery:tomato")), true);
-            expect("之前发放的改名苹果番茄仍可用", tomatoFromRecipe.matches(renamedApple("番茄")), true);
-            expect("普通苹果不匹配", tomatoFromRecipe.matches(new ItemStack(Material.APPLE)), false);
-            expect("改名成番茄的普通纸也不匹配", tomatoFromRecipe.matches(renamedPaper("番茄")), false);
+                    tomatoFromRecipe.matches(craftEnginePaperInPdc(FARMERSDELIGHT_TOMATO)), true);
+            expect("新的农夫乐事番茄配置不再接受没有CraftEngine ID的改名苹果",
+                    tomatoFromRecipe.matches(renamedApple("番茄")), false);
+
+            // Keep regression coverage for the legacy KaleidoscopeCookery ID when a recipe
+            // explicitly configures it. The configured Farmer's Delight ID has no such alias.
+            ItemStack rawCookeryTomato = CraftEngineItemIds.withRawId(Material.PAPER, LEGACY_COOKERY_TOMATO);
+            expect("旧森罗番茄配置仍识别根层 custom_data 的真实ID",
+                    legacyCookeryTomato.matches(rawCookeryTomato), true);
+            expect("旧森罗番茄配置仍兼容之前发放的改名苹果番茄",
+                    legacyCookeryTomato.matches(renamedApple("番茄")), true);
+            expect("旧森罗番茄配置拒绝普通苹果",
+                    legacyCookeryTomato.matches(new ItemStack(Material.APPLE)), false);
 
             ItemStack poisonRenamed = potion(Material.POTION, PotionType.POISON, "完全无关的名字");
             expect("剧毒药水：看真实效果，不看显示名", potionFromRecipe.matches(poisonRenamed), true);
@@ -218,6 +250,14 @@ final class BridgeCheckCommand implements AddonCommand {
             meta.setDisplayName(displayName);
             item.setItemMeta(meta);
         }
+        return item;
+    }
+
+    private static ItemStack renamedCraftEngineItem(Material material, String id, String displayName) {
+        ItemStack item = CraftEngineItemIds.withRawId(material, id);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(displayName);
+        item.setItemMeta(meta);
         return item;
     }
 

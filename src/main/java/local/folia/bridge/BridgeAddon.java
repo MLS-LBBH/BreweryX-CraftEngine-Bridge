@@ -11,7 +11,7 @@ import com.dre.brewery.recipe.PluginItem;
  */
 @AddonInfo(
         name = "BreweryX-CraftEngine-Bridge",
-        version = "1.1.1",
+        version = "1.1.2",
         author = "Local",
         description = "Match CraftEngine items and potion effects in BreweryX recipes"
 )

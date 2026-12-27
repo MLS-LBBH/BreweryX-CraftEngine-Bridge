@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.1.2 — 2026-12-27
+
+### Changed
+
+- Updated the optional `/brewery bridgecheck` development samples for a juice recipe switched from KaleidoscopeCookery tomato and vanilla cabbage to Farmer's Delight `farmersdelight:tomato` and `farmersdelight:cabbage`.
+- Expanded the self-test from 33 to 39 checks: real raw-component Farmer's Delight tomato and cabbage samples, renamed-item acceptance, cross-ID and wrong-material rejection, and separate legacy KaleidoscopeCookery matcher coverage.
+- The runtime matcher and recipe syntax are unchanged. Existing v1.1.1 users do not need to update unless they want the new diagnostics; users with the original sample recipe can keep v1.1.1.
+
+### Distributions
+
+- Folia 26.3 build 31: `BreweryX-CraftEngine-Bridge-1.1.2-folia26.3.jar`, loaded and self-tested successfully against the updated local stack.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.1.2-folia26.2.jar`, compiled from the same sources against the Folia 26.2 API; compile-validated only.
+- Both artifacts now carry their target Folia version in the filename; `build.ps1` requires `-FoliaVersion` so a build cannot be silently given the wrong core label.
+
 ## v1.1.1 — 2026-12-27
 
 ### Fixed
