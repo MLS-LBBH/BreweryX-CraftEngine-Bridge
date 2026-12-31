@@ -30,7 +30,9 @@ final class OneHitKillCommand implements AddonCommand {
             return;
         }
         if (!manager.isEnabled()) {
-            sender.sendMessage("[Bridge] 单次秒杀功能当前已关闭（onehitkill.yml 的 enabled: false）。");
+            sender.sendMessage(BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF
+                    ? "[Bridge] 土豆特供版已将单次秒杀固定关闭；请使用 BreweryX 核心原生实现。"
+                    : "[Bridge] 单次秒杀功能当前已关闭（onehitkill.yml 的 enabled: false）。");
             return;
         }
         Player target = Bukkit.getPlayerExact(args[1]);

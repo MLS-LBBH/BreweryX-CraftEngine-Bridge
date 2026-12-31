@@ -1,0 +1,23 @@
+# BreweryX-CraftEngine-Bridge — Potato edition (LOCKED OFF)
+# 土豆服特供版：此构建的限时单次秒杀固定关闭。
+# 土豆服的定制 BreweryX 核心已经原生实现秒杀，本扩展只补充其他桥接功能。
+#
+# enabled 固定为 false。即使手动改成 true、替换成旧版配置或执行
+# /brewery reload，这个 JAR 也不会启用自动秒杀、命中处决或管理员授予；
+# 若磁盘上的旧配置写着 true，加载时会被改回 false。
+# 可编辑的 recipes / 秒数在土豆特供版中会被忽略。
+
+# true = enable automatic grants when a configured brew is consumed.
+# /brewery onehitkill also refuses manual grants while disabled.
+enabled: false
+
+# Kept only so the file layout is familiar; ignored by the Potato edition.
+recipes:
+  laowu:
+    low: 3
+    normal: 4
+    high: 5
+
+# Administrative grant: /brewery onehitkill <player> <seconds>
+# Permission: bridge.onehitkill (default: OP; console is always allowed).
+# The Potato edition rejects this command even for OP and console.

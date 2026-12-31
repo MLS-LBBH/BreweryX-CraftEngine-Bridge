@@ -25,6 +25,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -74,7 +75,30 @@ final class OneHitKillManager implements Listener {
 
     private void loadSettings(boolean initial) {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
-        enabled = config.getBoolean("enabled", true);
+        boolean configuredEnabled = config.getBoolean("enabled", true);
+        if (BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF) {
+            enabled = false;
+            recipeDurations = Map.of();
+            if (configuredEnabled) {
+                config.set("enabled", false);
+                try {
+                    config.save(configFile);
+                    addon.getAddonLogger().info(
+                            "Potato edition locked one-hit-kill off and reset enabled: true to false in "
+                                    + configFile.getPath());
+                } catch (IOException ex) {
+                    addon.getAddonLogger().warning(
+                            "Potato edition keeps one-hit-kill locked off in memory, but could not rewrite "
+                                    + configFile.getPath() + ": " + ex.getMessage());
+                }
+            }
+            if (initial) {
+                addon.getAddonLogger().info("One-hit-kill locked OFF (Potato edition), "
+                        + "ignoring configured recipes and commands, config=" + configFile.getPath());
+            }
+            return;
+        }
+        enabled = configuredEnabled;
         Map<String, int[]> loaded = new LinkedHashMap<>();
         ConfigurationSection recipes = config.getConfigurationSection("recipes");
         if (recipes != null) {
@@ -174,7 +198,7 @@ final class OneHitKillManager implements Listener {
      * @return the clamped duration of this grant
      */
     int grant(Player player, int seconds) {
-        if (player == null || closed) {
+        if (player == null || closed || !enabled) {
             return 0;
         }
         int clamped = clampSeconds(seconds);

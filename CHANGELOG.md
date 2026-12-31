@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.6.0-potato.1 — 2027-01-01
+
+### Potato edition
+
+- Added a separate Potato edition of the v1.6.0 add-on for servers whose custom `BreweryX 3.7.1-potato.x` core already implements one-hit-kill natively. Artifact: `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3-potato.jar`.
+- `build.ps1 -PotatoEdition` embeds an `edition=potato` build marker and a dedicated `onehitkill.yml` template with `enabled: false`. The standard build remains configurable and is not replaced by this distribution.
+- The Potato build hard-locks the bridge's one-hit-kill at runtime: it loads no automatic grant tiers, does not register the bridge hit listener, and refuses `/brewery onehitkill` even for OP/console. An existing file set to `enabled: true` is forced back to `enabled: false` on startup or `/brewery reload`; if persistence fails, the in-memory lock still holds. The core's native one-hit-kill is not touched.
+- Other bridge features are unchanged. `/brewery bridgecheck` shows the build and adds a Potato lock check: 87 passed, 0 failed with sample recipes.
+- Runtime validation used an isolated Paper 26.3 server with public BreweryX 3.7.1, not the actual modified Potato core or production Folia. Loading, bundled disabled config, manual-grant refusal, and reset of a deliberately enabled old config on reload were verified. Test with the real core on a staging server before deployment.
+- Added Potato-edition installation, safety, build, and validation documentation in English and Simplified Chinese.
+- Artifact: `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3-potato.jar` (56,530 bytes; SHA-256 `c8772540e5cb8194e59e393adfc3b869d1605d85976d54a3fc87fd4cae029295`).
+
 ## v1.6.0 — 2027-01-01
 
 ### Added

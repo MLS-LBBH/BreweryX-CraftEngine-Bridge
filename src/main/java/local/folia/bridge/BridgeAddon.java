@@ -37,10 +37,14 @@ public final class BridgeAddon extends BreweryAddon {
         // BreweryX loads recipes between onAddonPreEnable and onAddonEnable.
         // Registering again is harmless and also covers addons reloaded at runtime.
         registerMatchers();
+        getAddonLogger().info("Build edition: " + BridgeBuildProfile.EDITION
+                + (BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF ? " (one-hit-kill locked off)" : ""));
         gunpowderUnsealing = new GunpowderUnsealing(this);
         registerListener(gunpowderUnsealing);
         oneHitKill = new OneHitKillManager(this);
-        registerListener(oneHitKill);
+        if (!BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF) {
+            registerListener(oneHitKill);
+        }
         registerCommand("onehitkill", new OneHitKillCommand(oneHitKill));
         registerCommand("bridgecheck", new BridgeCheckCommand(gunpowderUnsealing, oneHitKill));
         cauldronClock = new CauldronClock(this);

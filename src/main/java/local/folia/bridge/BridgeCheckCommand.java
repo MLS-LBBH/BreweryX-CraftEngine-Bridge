@@ -389,9 +389,15 @@ final class BridgeCheckCommand implements AddonCommand {
         expect("秒杀：到期边界后立即失效（等于到期时刻仍有效）",
                 !OneHitKillManager.expired(1000L, 1000L)
                         && OneHitKillManager.expired(1000L, 1001L), true);
-        output.sendMessage("[Bridge] 秒杀配置: " + (oneHitKill.isEnabled() ? "启用" : "关闭")
-                + "，已载入配方数=" + oneHitKill.configuredRecipeCount()
-                + "；这些配置只影响实际饮酒，不会修改酿造配方。");
+        if (BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF) {
+            expect("土豆特供版：桥接秒杀在运行时被强制关闭，且不加载任何授予档位",
+                    !oneHitKill.isEnabled() && oneHitKill.configuredRecipeCount() == 0, true);
+            output.sendMessage("[Bridge] 此 JAR 为土豆特供版：单次秒杀固定关闭，原生秒杀由 BreweryX 核心负责。");
+        } else {
+            output.sendMessage("[Bridge] 秒杀配置: " + (oneHitKill.isEnabled() ? "启用" : "关闭")
+                    + "，已载入配方数=" + oneHitKill.configuredRecipeCount()
+                    + "；这些配置只影响实际饮酒，不会修改酿造配方。");
+        }
     }
 
     private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {
