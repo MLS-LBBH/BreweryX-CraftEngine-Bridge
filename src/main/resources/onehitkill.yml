@@ -1,0 +1,22 @@
+# BreweryX-CraftEngine-Bridge — timed single-use one-hit-kill
+# 限时单次秒杀：饮用配置的 BreweryX 酒后，下一次合法近战普攻直接处决目标。
+# 仅使用 BreweryX 公开事件/API，不需要替换或修改 BreweryX 核心。
+
+# true = enable automatic grants when a configured brew is consumed.
+# /brewery onehitkill 也会在关闭时拒绝授予。
+enabled: true
+
+# Recipe IDs under BreweryX's recipes.yml (not display names).
+# Quality tiers follow BreweryX's own names: low 0..3, normal 4..7, high 8..10.
+# Values are seconds, clamped to 1..60; set a tier to 0 to disable that tier.
+# Re-drinking only extends the current expiry; it never stacks extra uses.
+recipes:
+  laowu:
+    low: 3
+    normal: 4
+    high: 5
+
+# Administrative grant: /brewery onehitkill <player> <seconds>
+# Permission: bridge.onehitkill (default: OP; console is always allowed).
+# The state is cleared on use, expiry, death, quit, addon disable or reload.
+# A valid melee hit uses vanilla generic_kill damage attributed to the attacker.

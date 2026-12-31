@@ -6,14 +6,15 @@ import com.dre.brewery.recipe.PluginItem;
 
 /**
  * Local BreweryX addon which adds three ingredient matchers, an optional,
- * configurable cauldron clock, and an optional half-year aging display:
+ * configurable cauldron clock, an optional half-year aging display, gunpowder
+ * unsealing, and an optional timed single-use melee finisher:
  *   craftengine:<item-id>[|<item-id>...] - one of the listed CraftEngine items
  *   mcpotion:<variant>     - a real poison potion, independent of its display name
  *   playerhead:<name-or-uuid>[|<...>] - a player head owned by that player
  */
 @AddonInfo(
         name = "BreweryX-CraftEngine-Bridge",
-        version = "1.5.0",
+        version = "1.6.0",
         author = "Local",
         description = "Match CraftEngine items, potion effects and specific player heads in BreweryX recipes"
 )
@@ -24,6 +25,7 @@ public final class BridgeAddon extends BreweryAddon {
     private CauldronClock cauldronClock;
     private AgingDisplay agingDisplay;
     private GunpowderUnsealing gunpowderUnsealing;
+    private OneHitKillManager oneHitKill;
 
     @Override
     public void onAddonPreEnable() {
@@ -37,7 +39,10 @@ public final class BridgeAddon extends BreweryAddon {
         registerMatchers();
         gunpowderUnsealing = new GunpowderUnsealing(this);
         registerListener(gunpowderUnsealing);
-        registerCommand("bridgecheck", new BridgeCheckCommand(gunpowderUnsealing));
+        oneHitKill = new OneHitKillManager(this);
+        registerListener(oneHitKill);
+        registerCommand("onehitkill", new OneHitKillCommand(oneHitKill));
+        registerCommand("bridgecheck", new BridgeCheckCommand(gunpowderUnsealing, oneHitKill));
         cauldronClock = new CauldronClock(this);
         registerListener(cauldronClock);
         agingDisplay = new AgingDisplay(this);
@@ -57,6 +62,9 @@ public final class BridgeAddon extends BreweryAddon {
         if (gunpowderUnsealing != null) {
             gunpowderUnsealing.reloadSettings();
         }
+        if (oneHitKill != null) {
+            oneHitKill.reloadSettings();
+        }
         getAddonLogger().info("Ingredient matchers active after BreweryX reload.");
     }
 
@@ -70,6 +78,9 @@ public final class BridgeAddon extends BreweryAddon {
         }
         if (gunpowderUnsealing != null) {
             gunpowderUnsealing.shutdown();
+        }
+        if (oneHitKill != null) {
+            oneHitKill.shutdown();
         }
         PluginItem.unRegisterForConfig(CRAFTENGINE_ID);
         PluginItem.unRegisterForConfig(POTION_ID);

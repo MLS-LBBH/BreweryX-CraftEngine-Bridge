@@ -66,7 +66,7 @@ foreach ($resource in $resourceFiles) {
     Copy-Item -LiteralPath $resource.FullName -Destination $target -Force
 }
 
-$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.5.0-folia$FoliaVersion.jar"
+$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.6.0-folia$FoliaVersion.jar"
 if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Force }
 & $jarTool --create --file $output -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }

@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.6.0 — 2027-01-01
+
+### Added
+
+- Timed, single-use one-hit-kill as an optional bridge feature. Drinking a configured BreweryX brew grants a short execution window; the next eligible melee attack is redirected to `generic_kill` attributed to the attacker. The grant is single-use, does not stack (re-drinking can only extend its expiry), and is cleared on expiry, death, quit, disable, or reload. Invalid targets and attacks cancelled by earlier listeners do not consume it.
+- `onehitkill.yml`, generated at `plugins/BreweryX/addons/BridgeAddon/onehitkill.yml`, with `enabled` and per-recipe `low`/`normal`/`high` durations in seconds. Nonzero durations are clamped to 1–60 seconds; `0` disables a tier. The default sample uses recipe ID `laowu` with 3/4/5 seconds; it does not add a recipe.
+- `/brewery onehitkill <player> <seconds>` (`bridge.onehitkill`, default OP; console allowed) for a manual grant.
+- Six new default self-checks (86 total) for one-hit-kill timer expiry boundaries, clamping, tier mapping, and default values. Runtime test on local Folia 26.3: 86 passed, 0 failed.
+
+### Behaviour notes
+
+- This is an independent implementation using public BreweryX and Paper/Folia APIs, not a copy of the Potato server's modified BreweryX JAR. The custom BreweryX core already implements one-hit-kill natively; do not enable both implementations for the same drink. Set `enabled: false` when using that native implementation.
+- An administrator grant was exercised through RCON. No player was online, so actual player drinking, melee hits, death attribution, and interaction with third-party protection plugins were not end-to-end tested in-game.
+- Documentation now describes installation, configuration, permissions, conflict guidance, validation scope, and the updated artifacts in English and Simplified Chinese.
+
+### Distributions
+
+- Folia 26.3 build 31 with BreweryX 3.7.1: `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar` (54,213 bytes, SHA-256 `baaa49005bc0a4975ef815a9463cc5b0991bd890d52da3d8ab51b6fd7fe840df`). Java 25 bytecode (class major 69). Loaded locally, generated `onehitkill.yml`, and passed 86/86 self-checks.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.6.0-folia26.2.jar` (54,215 bytes, SHA-256 `bbbb4ee20a2f716a1cc01d60841cb94a483240e3f2e8f8eaf32fd79dd4465e68`), compiled separately against the Folia 26.2 API with `-JavaRelease 21` (class major 65); compile-validated only.
+- Install only the JAR matching the server's Folia core in `plugins/BreweryX/addons/`. Back up `recipes.yml`, other BreweryX settings, and world data before upgrading.
+
 ## v1.5.0 — 2026-12-31
 
 ### Added

@@ -41,9 +41,11 @@ final class BridgeCheckCommand implements AddonCommand {
     private int failed;
     private CommandSender output;
     private final GunpowderUnsealing unsealing;
+    private final OneHitKillManager oneHitKill;
 
-    BridgeCheckCommand(GunpowderUnsealing unsealing) {
+    BridgeCheckCommand(GunpowderUnsealing unsealing, OneHitKillManager oneHitKill) {
         this.unsealing = unsealing;
+        this.oneHitKill = oneHitKill;
     }
 
     @Override
@@ -95,6 +97,7 @@ final class BridgeCheckCommand implements AddonCommand {
         }
 
         checkGunpowderUnsealing();
+        checkOneHitKill();
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
@@ -261,6 +264,9 @@ final class BridgeCheckCommand implements AddonCommand {
         }
 
         sender.sendMessage("[Bridge] 自检完成: " + passed + " 通过, " + failed + " 失败");
+        // RCON replies are bounded in size, so always leave the totals in the
+        // server log as well. This keeps the result verifiable from the console.
+        plugin.getLogger().info("[Bridge] bridgecheck completed: passed=" + passed + ", failed=" + failed);
         if (failed > 0) {
             plugin.getLogger().warning("[Bridge] bridgecheck failed=" + failed + ", passed=" + passed);
         }
@@ -350,6 +356,42 @@ final class BridgeCheckCommand implements AddonCommand {
         }
         return bottle.getItemMeta().getPersistentDataContainer()
                 .get(unsealing.snapshotKey(), PersistentDataType.BYTE_ARRAY);
+    }
+
+    /**
+     * Side-effect-free checks for the one-hit-kill state rules. They do not
+     * grant a real player a kill or touch any world/inventory data.
+     */
+    private void checkOneHitKill() {
+        expect("秒杀：1～60秒时长范围会钳制输入",
+                OneHitKillManager.clampSeconds(-5) == 1
+                        && OneHitKillManager.clampSeconds(0) == 1
+                        && OneHitKillManager.clampSeconds(4) == 4
+                        && OneHitKillManager.clampSeconds(61) == 60, true);
+        expect("秒杀：配置中的0关闭档位，正数限制在1～60秒",
+                OneHitKillManager.normalizeDuration(0) == 0
+                        && OneHitKillManager.normalizeDuration(-3) == 0
+                        && OneHitKillManager.normalizeDuration(61) == 60, true);
+        expect("秒杀：品质档位沿用BreweryX的0-3/4-7/8-10分段",
+                OneHitKillManager.tierIndex(0) == 0
+                        && OneHitKillManager.tierIndex(3) == 0
+                        && OneHitKillManager.tierIndex(4) == 1
+                        && OneHitKillManager.tierIndex(7) == 1
+                        && OneHitKillManager.tierIndex(8) == 2
+                        && OneHitKillManager.tierIndex(10) == 2, true);
+        expect("秒杀：老吴默认档位映射为劣质3秒、普通4秒、极品5秒",
+                OneHitKillManager.selectDuration(OneHitKillManager.DEFAULT_LAOWU_DURATIONS, 0) == 3
+                        && OneHitKillManager.selectDuration(OneHitKillManager.DEFAULT_LAOWU_DURATIONS, 5) == 4
+                        && OneHitKillManager.selectDuration(OneHitKillManager.DEFAULT_LAOWU_DURATIONS, 10) == 5, true);
+        expect("秒杀：全零档位或空配置不会授予",
+                OneHitKillManager.selectDuration(new int[]{0, 0, 0}, 5) == 0
+                        && OneHitKillManager.selectDuration(null, 5) == 0, true);
+        expect("秒杀：到期边界后立即失效（等于到期时刻仍有效）",
+                !OneHitKillManager.expired(1000L, 1000L)
+                        && OneHitKillManager.expired(1000L, 1001L), true);
+        output.sendMessage("[Bridge] 秒杀配置: " + (oneHitKill.isEnabled() ? "启用" : "关闭")
+                + "，已载入配方数=" + oneHitKill.configuredRecipeCount()
+                + "；这些配置只影响实际饮酒，不会修改酿造配方。");
     }
 
     private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {
