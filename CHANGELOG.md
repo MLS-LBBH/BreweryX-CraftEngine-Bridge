@@ -15,7 +15,7 @@
 - A player was online during the live run and the server log recorded four player-triggered successful unseals, each with `gunpowder-retained=64`. The automated probe does not simulate a player clicking the GUI; those live interactions supplement the automated checks.
 - Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.3.jar`, 61,854 bytes, SHA-256 `43a4241322579cdbeaa6236f4015678251600735c17a6903e13c42890c72d162`, class major 69. Runtime-tested as described above and deployed as the sole bridge JAR on the local server.
 - Standard Folia 26.2 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`, 61,849 bytes, SHA-256 `d1555b016e581d4c9e97864067b1fc802edae8b26543c4045c1ea230307ec2f2`, class major 65. Compiled against Folia 26.2 build 7; compile-validated only.
-- Potato Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.3-potato.jar`, 61,856 bytes, SHA-256 `c608e851d54252e6ae620e6f8d592344fbc3d566bb184014678da43191c913a2`, class major 69. Compiled only; not runtime-tested on Paper or the Potato custom core.
+- Potato Folia 26.3 JAR: a dedicated build (class major 69) for the Potato server's custom core. Compiled only; not runtime-tested on Paper or the Potato custom core. It is supplied to the Potato server separately and is not attached to this GitHub Release.
 - Updated README (English and Simplified Chinese), default `unseal.yml` comments, and release notes.
 
 ## v1.6.3 — 2027-01-01
