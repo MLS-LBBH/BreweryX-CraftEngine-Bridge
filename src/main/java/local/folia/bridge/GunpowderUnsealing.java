@@ -221,9 +221,7 @@ final class GunpowderUnsealing implements Listener {
 
         List<Integer> sealedSlots = new ArrayList<>(3);
         for (int slot = 0; slot < 3; slot++) {
-            ItemStack bottle = inventory.getItem(slot);
-            Brew brew = Brew.get(bottle);
-            if (brew != null && brew.isStripped()) {
+            if (isSealedBottle(inventory.getItem(slot))) {
                 sealedSlots.add(slot);
             }
         }
@@ -280,6 +278,18 @@ final class GunpowderUnsealing implements Listener {
         }
         addon.getAddonLogger().info("Gunpowder unseal: full=" + full + ", partial=" + partial
                 + ", failed=" + failed + (player == null ? "" : ", player=" + player.getName()));
+    }
+
+    /**
+     * An empty bottle slot reads as null on Folia; Brew.get(null) throws before
+     * it can return null. Reject empty and non-potion slots before calling it.
+     */
+    static boolean isSealedBottle(ItemStack bottle) {
+        if (bottle == null || bottle.getType() != Material.POTION) {
+            return false;
+        }
+        Brew brew = Brew.get(bottle);
+        return brew != null && brew.isStripped();
     }
 
     private void returnItem(Player player, Location location, ItemStack remaining) {

@@ -82,7 +82,7 @@ if ($PotatoEdition) {
 }
 
 $editionSuffix = if ($PotatoEdition) { "-potato" } else { "" }
-$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.6.0-folia$FoliaVersion$editionSuffix.jar"
+$output = Join-Path $dist "BreweryX-CraftEngine-Bridge-1.6.1-folia$FoliaVersion$editionSuffix.jar"
 if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Force }
 & $jarTool --create --file $output -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }

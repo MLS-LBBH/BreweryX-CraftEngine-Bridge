@@ -308,6 +308,10 @@ final class BridgeCheckCommand implements AddonCommand {
             Brew sealed = Brew.get(bottle);
             expect("解封：密封后的物品确实被 BreweryX 标记为 stripped",
                     sealed != null && sealed.isStripped(), true);
+            expect("解封：空瓶槽和非药水物品不会被当作密封瓶（避免 Brew.get(null) 异常）",
+                    !GunpowderUnsealing.isSealedBottle(null)
+                            && !GunpowderUnsealing.isSealedBottle(new ItemStack(Material.STONE))
+                            && GunpowderUnsealing.isSealedBottle(bottle), true);
 
             GunpowderUnsealing.RestoreResult full = unsealing.restore(bottle);
             expect("解封：有新快照的瓶恢复为 FULL", full.outcome() == GunpowderUnsealing.Outcome.FULL, true);

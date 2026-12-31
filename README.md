@@ -23,10 +23,10 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 
 ## Compatibility
 
-- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version 1.6.0 loaded on this stack, generated `onehitkill.yml`, and passed all **86** default self-checks. The earlier 80 checks cover ingredient matchers, clock behavior, aging-display boundaries and in-memory real `BrewLore` writes, and gunpowder unsealing through BreweryX's real `Brew.seal` event with in-memory restoration. The six new checks validate one-hit-kill timing boundaries, duration clamping, quality-tier selection, and default configuration values. No player was online, so live drinking and a real player melee strike were not exercised; the administrative grant entry point was invoked through RCON.
-- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar`.
-- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.6.0-folia26.2.jar`, compiled separately from the same source against the Folia 26.2 API with `-JavaRelease 21`. Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.6.0 companion build is compile-validated only; run `/brewery bridgecheck` after installing and test your actual recipes, unsealing, and one-hit-kill behavior before relying on it in production.
-- **Potato edition:** use `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3-potato.jar` only on the Potato server's custom BreweryX core that already implements one-hit-kill natively. See [Potato edition](#potato-edition-hard-locked-one-hit-kill) below.
+- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Version **1.6.1** loaded on this stack and passed all **87** default self-checks. The suite covers ingredient matchers, clock behavior, aging-display boundaries and in-memory real `BrewLore` writes, gunpowder-unsealing snapshots through BreweryX's real `Brew.seal` event, and one-hit-kill timing/configuration logic. The v1.6.1 check also verifies that an empty slot (`null`), a non-potion item, and a real sealed bottle are classified correctly before `Brew.get` is called. This is a direct regression test of the null guard that fixes the live brewing-stand crash; the checks do not simulate a player placing a bottle in a live brewing-stand GUI. No player was online during automated validation, so an in-game player retry is still the final confirmation.
+- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar`.
+- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.6.1-folia26.2.jar`, compiled separately from the same source with `-JavaRelease 21` (class major 65). Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.6.1 companion build is compile-validated only; run `/brewery bridgecheck` after installing and test your actual recipes, unsealing, and one-hit-kill behavior before relying on it in production.
+- **Potato edition:** use `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3-potato.jar` only on the Potato server's custom BreweryX core that already implements one-hit-kill natively. See [Potato edition](#potato-edition-hard-locked-one-hit-kill) below.
 - As of 2026-12-27, PaperMC lists Folia 26.2 as `UNSUPPORTED` (last build 26.2-7, 2026-08-25). The companion JAR is provided for existing servers; new deployments should prefer supported Folia 26.3.
 - Other BreweryX, Paper, Folia, Minecraft, or CraftEngine versions have not been tested. Recompile against the exact BreweryX and server API versions you use, then test on a staging server.
 - The package name remains `local.folia.bridge` for upgrade continuity. It does not refer to a local server path or deployment.
@@ -34,7 +34,7 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 ## Installation
 
 1. Stop the server and back up `plugins/BreweryX/` and your world data.
-2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.6.0-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
+2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.6.1-folia26.2.jar` for Folia 26.2. Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
 3. Fully restart the server. Confirm the log contains `BreweryX-CraftEngine-Bridge` and `Ingredient matchers ready`.
 4. Keep only one bridge JAR installed. Remove older versions and never install both core-specific builds together. Do not overwrite BreweryX's main JAR with the add-on.
 
@@ -44,15 +44,15 @@ The Modrinth distribution JAR contains a **comment-only `plugin.yml` at its arch
 
 ### Potato edition (hard-locked one-hit-kill)
 
-The Potato core's `BreweryX 3.7.1-potato.x` already implements the 老吴酒 one-hit-kill natively. The Potato edition lets that core keep its native feature while the bridge supplies only its other features. It is a separate build of the same add-on, distributed as `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3-potato.jar` (GitHub pre-release `v1.6.0-potato.1`). Do not use this edition on an ordinary server that relies on the bridge's one-hit-kill.
+The Potato core's `BreweryX 3.7.1-potato.x` already implements the 老吴酒 one-hit-kill natively. The Potato edition lets that core keep its native feature while the bridge supplies only its other features. It is a separate build of the same add-on, distributed as `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3-potato.jar` (included in release `v1.6.1`). Do not use this edition on an ordinary server that relies on the bridge's one-hit-kill.
 
 - **Installation:** stop the server, remove the standard bridge JAR from `plugins/BreweryX/addons/`, and place only the Potato JAR there. The standard and Potato builds must not be installed together. No BreweryX core file, recipe, or world data needs to be edited.
 - **Fixed configuration:** the build embeds a Potato-specific template, so a newly generated `plugins/BreweryX/addons/BridgeAddon/onehitkill.yml` contains `enabled: false`. This is not just a documentation change: this JAR never enables the bridge's automatic grants or hit handling. It does not register the bridge's one-hit-kill listener; the `recipes` section is ignored, and no grant durations are loaded.
 - **Reload and old-config protection:** if an existing `onehitkill.yml` says `enabled: true`, startup or `/brewery reload` forces it back to `enabled: false` and rewrites the file. Even if rewriting fails (for example, the file is read-only), the in-memory feature remains locked off. Editing the file back to `true` cannot enable it.
 - **Manual command blocked:** `/brewery onehitkill <player> <seconds>` is refused for players, OP, and console with a message pointing to BreweryX's native implementation.
-- **Diagnostics:** `/brewery bridgecheck` reports the locked configuration and has one additional Potato check. With the sample recipes loaded, a Potato build reports **87 passed, 0 failed**: the 86 standard checks plus the lock check.
+- **Diagnostics:** `/brewery bridgecheck` reports the locked configuration and has one additional Potato check. With the sample recipes loaded, a Potato build reports **88 passed, 0 failed**: the 87 standard checks plus the lock check.
 - **Unchanged features and responsibility:** ingredient matching, the cauldron clock, half-year aging display, gunpowder unsealing, and the BreweryX core's own one-hit-kill remain available. The bridge neither calls nor alters the core's native implementation.
-- **Validation scope:** the Potato JAR was loaded on an isolated **Paper 26.3** test server with public BreweryX 3.7.1, not on the actual modified `3.7.1-potato.x` core or a Folia production server. It generated `enabled: false`, passed 87/87 checks, refused a manual grant, and rewrote a deliberately changed `enabled: true` back to `false` on `/brewery reload`. Please keep backups and do a short staging check with the actual Potato core before rollout.
+- **Validation scope:** the Potato JAR was loaded on an isolated **Paper 26.3** test server with public BreweryX 3.7.1, not on the actual modified `3.7.1-potato.x` core or a Folia production server. It generated `enabled: false`, refused a manual grant, and rewrote a deliberately changed `enabled: true` back to `false` on `/brewery reload`. The v1.6.1 Potato JAR passed 88/88 checks on the same isolated stack. Please keep backups and do a short staging check with the actual Potato core before rollout.
 
 To roll back, stop the server and remove the add-on JAR. If you also want to revert recipe changes, restore your backed-up `recipes.yml` and/or `cauldron.yml`, then restart and check the log.
 
@@ -120,6 +120,8 @@ Only the age line in the potion's Lore is rewritten. For coloured barrel Lore it
 ## Gunpowder unsealing
 
 Since v1.5.0, the bridge can unseal finished BreweryX bottles without modifying BreweryX recipes or its sealing code:
+
+**v1.6.1 hotfix:** v1.6.0 could throw a `NullPointerException` inside `Brew.get` when a brewing stand had an empty bottle slot and gunpowder in the ingredient slot. That aborted the whole unseal check, so gunpowder was not consumed and the bottle stayed sealed. v1.6.1 skips empty and non-potion slots before calling `Brew.get`; normal sealed bottles in other slots remain eligible. See the v1.6.1 changelog and restart the server after replacing the JAR.
 
 1. Put one or more sealed bottles in the three bottle slots of a brewing stand and gunpowder in the ingredient slot.
 2. BreweryX's normal next-tick check starts the operation. One gunpowder is consumed for all eligible bottles restored in that pass (up to three); surplus gunpowder is returned. The ingredient may be placed by hand, shift-click, or a hopper.
@@ -273,7 +275,7 @@ A player with `brewery.admin` or the server console can run:
 /brewery bridgecheck <recipe-id>
 ```
 
-- Without an argument, this tests the built-in matcher samples and also reports whether the development sample recipes `douzhi` and `vegetable_juice` are loaded. The sample juice expects Farmer's Delight cabbage and a tomato entry that accepts Farmer's Delight tomato, optionally with KaleidoscopeCookery tomato in the same `|` list. Those recipe IDs and sample ingredients are **not installation requirements**. Missing or differently configured sample recipes on your server do not mean the matcher is broken. Focus on the independent behavior checks or your own recipes. Since v1.6.0 the default self-test has 86 checks when the sample recipes are present: the earlier 80 checks (matcher checks, fourteen aging-display checks, thirteen gunpowder-unsealing checks including a real `Brew.seal` event and in-memory restoration, and the tomato OR-list and `playerhead:` checks) plus six one-hit-kill configuration/timer checks. The latter validate pure timer, clamping, and quality-tier logic; they do not simulate a player drinking or damaging a target. It accepts a multi-ID sample rather than requiring one exact ID, and it warns about a repeated `craftengine:` prefix after `|`.
+- Without an argument, this tests the built-in matcher samples and also reports whether the development sample recipes `douzhi` and `vegetable_juice` are loaded. The sample juice expects Farmer's Delight cabbage and a tomato entry that accepts Farmer's Delight tomato, optionally with KaleidoscopeCookery tomato in the same `|` list. Those recipe IDs and sample ingredients are **not installation requirements**. Missing or differently configured sample recipes on your server do not mean the matcher is broken. Focus on the independent behavior checks or your own recipes. Since v1.6.1 the default self-test has 87 checks when the sample recipes are present: the earlier 80 checks plus one v1.6.1 empty-slot/null-guard regression check (matcher checks, fourteen aging-display checks, thirteen gunpowder-unsealing checks including a real `Brew.seal` event and in-memory restoration, and the tomato OR-list and `playerhead:` checks) plus six one-hit-kill configuration/timer checks. The latter validate pure timer, clamping, and quality-tier logic; they do not simulate a player drinking or damaging a target. It accepts a multi-ID sample rather than requiring one exact ID, and it warns about a repeated `craftengine:` prefix after `|`.
 - Since v1.1.1, the check records whether raw custom-data access is available and builds its CraftEngine samples in the real root `minecraft:custom_data` shape. It also verifies that those samples have no nested Bukkit PDC value, that renamed items with the right ID still match, that lookalikes do not match, that legacy nested PDC samples remain readable, and that the renamed-apple fallback still works. Since v1.1.2 it additionally checks real-shape Farmer's Delight tomato and cabbage and builds the legacy KaleidoscopeCookery matcher separately for its compatibility regression.
 - With a recipe ID, if the loaded normal or cauldron recipe contains a `playerhead:` ingredient, it prints the parsed owner tokens and verifies that a constructed head for each listed name/UUID is accepted and an unrelated head is rejected. This validates how BreweryX loaded your actual ingredient entry. The recipe must be enabled and loaded first.
 - If that recipe has no `playerhead:` ingredient, the command keeps the earlier dragon-fruit diagnostic: it checks the loaded normal/cauldron matcher against the sample ID group (normal, gold-star, and silver-star accepted, seeds rejected). That is tied to the sample group and does not replace testing your own items.
@@ -281,7 +283,7 @@ A player with `brewery.admin` or the server console can run:
 
 ## Build from source
 
-You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.6.0 and does not download dependencies or install into the server.
+You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.6.1 and does not download dependencies or install into the server.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -296,8 +298,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` is the JDK root; `javac` and `jar` come from its `bin/` directory. Adjust `JavaRelease` for older APIs.
 - `FoliaVersion` is required and is written into the artifact name. Use `26.3` with a Folia 26.3 API and `26.2` with a Folia 26.2 API; choose the value that matches the `ServerDir` you compile against.
 - `AnnotationsJar` supplies compile-time `org.jetbrains:annotations` (for example 26.0.2 from Maven Central). It is optional if an `annotations-*.jar` already exists under the server's `libraries/`.
-- Output is `dist/BreweryX-CraftEngine-Bridge-1.6.0-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For the Folia 26.2 companion build, use the JDK 25 compiler but pass `-JavaRelease 21` so the classes target Java 21, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
-- Add `-PotatoEdition` for the Potato server's core. This writes the `edition=potato` build marker and bundled locked `onehitkill.yml`, and names the output `dist/BreweryX-CraftEngine-Bridge-1.6.0-folia<FoliaVersion>-potato.jar`. The supplied Potato artifact is built for Folia 26.3. This edition is not interchangeable with the standard JAR.
+- Output is `dist/BreweryX-CraftEngine-Bridge-1.6.1-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For the Folia 26.2 companion build, use the JDK 25 compiler but pass `-JavaRelease 21` so the classes target Java 21, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
+- Add `-PotatoEdition` for the Potato server's core. This writes the `edition=potato` build marker and bundled locked `onehitkill.yml`, and names the output `dist/BreweryX-CraftEngine-Bridge-1.6.1-folia<FoliaVersion>-potato.jar`. The supplied Potato artifact is built for Folia 26.3. This edition is not interchangeable with the standard JAR.
 - The project intentionally uses a small PowerShell build script rather than a Gradle wrapper or automatic release workflow.
 
 ## Project layout
@@ -356,10 +358,10 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ### 兼容性
 
-- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.6.0 在该环境下加载成功，自动生成并启用 `onehitkill.yml`，默认自检 **86 项全部通过、0 失败**。此前 80 项覆盖原料匹配器、时钟、陈酿边界与内存中真实 `BrewLore` 写入，以及通过 BreweryX 真实 `Brew.seal` 事件验证的火药解封与内存恢复；新增 6 项验证秒杀时限边界、时长限制、品质档位和默认配置。测试时没有玩家在线，未进行真人饮酒与近战击杀；通过 RCON 验证了管理员授予子指令的入口。
-- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar`。
-- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.6.0-folia26.2.jar`。它与 26.3 版由同一份源码针对对应 Folia API 分别编译，26.2 使用 `-JavaRelease 21`。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.6.0 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试实际配方、解封和一击必杀。
-- **土豆特供版：** 仅用于土豆服已经由定制 BreweryX 核心原生实现秒杀的服务器，文件为 `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3-potato.jar`。详见下方[土豆特供版](#土豆特供版固定关闭桥接秒杀)。
+- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。v1.6.1 在该环境下加载成功，默认自检 **87 项全部通过、0 失败**。检查覆盖原料匹配器、时钟、陈酿边界与内存中真实 `BrewLore` 写入、通过 BreweryX 真实 `Brew.seal` 事件验证的火药解封快照，以及秒杀时限和配置逻辑。v1.6.1 新增的一项检查确认空槽（`null`）、非药水物品和真实密封瓶会在调用 `Brew.get` 前被正确分类，直接回归验证本次修复的酿造台崩溃防护；自检不模拟玩家在真实酿造台界面的放置操作。自动验证时没有玩家在线，最终效果仍需在游戏内实际重试确认。
+- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar`。
+- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.6.1-folia26.2.jar`。它与 26.3 版由同一份源码分别编译，26.2 使用 `-JavaRelease 21`（class major 65）。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.6.1 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试实际配方、解封和一击必杀。
+- **土豆特供版：** 仅用于土豆服已经由定制 BreweryX 核心原生实现秒杀的服务器，文件为 `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3-potato.jar`。详见下方[土豆特供版](#土豆特供版固定关闭桥接秒杀)。
 - 截至 2026-12-27，PaperMC 将 Folia 26.2 标为 `UNSUPPORTED`（最后构建 26.2-7，2026-08-25）。26.2 构建只为已有服务器提供；新部署优先使用仍受支持的 Folia 26.3。
 - 其他 BreweryX、Paper、Folia、Minecraft 或 CraftEngine 版本未测试。请针对你实际使用的 BreweryX 与服务器 API 重新编译，并先在测试服验证。
 - 为保持升级连续性，Java 包名仍为 `local.folia.bridge`，它不代表本地服务器路径或部署位置。
@@ -367,7 +369,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 ### 安装
 
 1. 停服，并备份 `plugins/BreweryX/` 和世界数据。
-2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.6.0-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
+2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar`，Folia 26.2 用 `BreweryX-CraftEngine-Bridge-1.6.1-folia26.2.jar`。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
 3. 完整重启服务器。确认日志出现 `BreweryX-CraftEngine-Bridge` 和 `Ingredient matchers ready`。
 4. 只保留一个桥接 JAR。移除旧版本，不要同时安装两个不同核心的构建，也不要用扩展覆盖 BreweryX 主 JAR。
 
@@ -377,15 +379,15 @@ Modrinth 分发版 JAR 的根目录包含一个**只有注释的 `plugin.yml`**�
 
 ### 土豆特供版（固定关闭桥接秒杀）
 
-土豆服的定制核心 `BreweryX 3.7.1-potato.x` 已经原生实现了老吴酒的秒杀。土豆特供版让核心继续使用自己的原生功能，桥接只补充其他功能。它是同一份扩展源码的单独构建，文件名是 `BreweryX-CraftEngine-Bridge-1.6.0-folia26.3-potato.jar`（GitHub 预发布 `v1.6.0-potato.1`）。普通服务器如果需要桥接的秒杀功能，请不要安装这一版。
+土豆服的定制核心 `BreweryX 3.7.1-potato.x` 已经原生实现了老吴酒的秒杀。土豆特供版让核心继续使用自己的原生功能，桥接只补充其他功能。它是同一份扩展源码的单独构建，文件名是 `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3-potato.jar`（包含在 `v1.6.1` 发布中）。普通服务器如果需要桥接的秒杀功能，请不要安装这一版。
 
 - **安装：** 停服，从 `plugins/BreweryX/addons/` 移除普通桥接 JAR，只放入土豆特供版。不要同时保留普通版和土豆版。不需要改动 BreweryX 核心文件、配方或世界数据。
 - **固定配置：** 此构建内置了土豆专用模板，新生成的 `plugins/BreweryX/addons/BridgeAddon/onehitkill.yml` 为 `enabled: false`。这不只是改默认文件：此 JAR 从不启用桥接的自动秒杀授予或命中处决，也不会注册桥接的秒杀监听器；`recipes` 段会被忽略，不会加载任何授予时长。
 - **重载和旧配置保护：** 如果旧有的 `onehitkill.yml` 写着 `enabled: true`，启动或执行 `/brewery reload` 都会把它强制改回 `false` 并写回文件。即使写回失败（例如文件只读），内存中的功能也始终锁定关闭。手动把文件改回 `true` 不会生效。
 - **手动入口被拒绝：** 玩家、OP 和控制台执行 `/brewery onehitkill <玩家> <秒数>` 都会被拒绝，并提示使用 BreweryX 核心自带的原生实现。
-- **诊断：** `/brewery bridgecheck` 会显示锁定状态，并多出一项土豆版检查。样例配方存在时，土豆版的结果是 **87 项通过、0 失败**（普通版原有 86 项加锁定检查）。
+- **诊断：** `/brewery bridgecheck` 会显示锁定状态，并多出一项土豆版检查。样例配方存在时，土豆版的结果是 **88 项通过、0 失败**（普通版 87 项加锁定检查）。
 - **保留的功能与边界：** 原料匹配、炼药锅时钟、陈酿半年显示、火药解封以及 BreweryX 核心自己的秒杀功能都不受影响；桥接不会调用或改动核心的原生秒杀。
-- **验证范围：** 土豆 JAR 已在隔离的 **Paper 26.3** 测试服和公开版 BreweryX 3.7.1 上加载验证，不等同于在土豆实际的 `3.7.1-potato.x` 核心或正式的 Folia 服务端上运行。实测自动生成了 `enabled: false`、自检 87/87 通过、手动授予被拒绝，并验证故意改成的 `enabled: true` 会在 `/brewery reload` 后自动还原为 `false`。上线前请备份，并用实际土豆核心在测试服做一次短测。
+- **验证范围：** 土豆 JAR 已在隔离的 **Paper 26.3** 测试服和公开版 BreweryX 3.7.1 上加载验证，不等同于在土豆实际的 `3.7.1-potato.x` 核心或正式的 Folia 服务端上运行。实测自动生成了 `enabled: false`、v1.6.1 土豆 JAR 自检 88/88 通过、手动授予被拒绝，并验证故意改成的 `enabled: true` 会在 `/brewery reload` 后自动还原为 `false`。上线前请备份，并用实际土豆核心在测试服做一次短测。
 
 回退时停服并移除扩展 JAR。如果也要还原配方修改，恢复备份的 `recipes.yml` 和/或 `cauldron.yml`，再启动并检查日志。
 
@@ -453,6 +455,8 @@ enabled: true
 ### 火药解封
 
 自 v1.5.0 起，桥接可以在不改 BreweryX 配方、也不改 BreweryX 本体密封代码的情况下取消已密封酒瓶的密封：
+
+**v1.6.1 紧急修复：** v1.6.0 在酿造台三个药水槽中只要有一个空槽、同时材料槽放着火药，就会在 `Brew.get` 处抛出 `NullPointerException`，导致整轮解封中止：火药不消耗，酒瓶保持密封。v1.6.1 会在调用 `Brew.get` 前跳过空槽和非药水物品，其他槽里的正常密封酒瓶仍可恢复。替换 JAR 后请完整重启服务器，详见 v1.6.1 更新日志。
 
 1. 把一瓶或多瓶已密封的酒放进酿造台下面的三个药水槽，把火药放进上方材料槽。
 2. BreweryX 原有的下一 tick 检查会触发处理。同一轮里，一份火药可以恢复所有符合条件的瓶子（最多三瓶）；多放的火药会被退回。可以手动放、Shift 点击放，也可以用漏斗送入。
@@ -606,7 +610,7 @@ v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真�
 /brewery bridgecheck <配方ID>
 ```
 
-- 不带参数时，测试内置匹配器样例，并报告开发样例配方 `douzhi` 与 `vegetable_juice` 是否已加载。样例果蔬汁要求农夫乐事卷心菜，以及能接受农夫乐事番茄的番茄原料，也允许在同一 `|` 列表里加上森罗物语番茄。这些配方 ID 和样例原料**不是安装要求**；自己服务器上没有或修改了样例配方不代表匹配器坏了。重点看独立行为检查和你自己的配方。自 v1.6.0 起，样例配方存在时默认自检共 86 项：此前 80 项（匹配器检查、14 项陈酿显示检查、13 项火药解封检查，含真实 `Brew.seal` 事件和内存恢复，以及番茄 OR 列表和 `playerhead:` 检查）加 6 项一击必杀的配置与计时逻辑检查。新增检查验证边界、限制和品质档位等纯逻辑，不会模拟玩家饮酒或实际攻击。自检不再要求样例番茄只能有一个 ID，并会提示 `|` 后重复写 `craftengine:` 前缀的错误。
+- 不带参数时，测试内置匹配器样例，并报告开发样例配方 `douzhi` 与 `vegetable_juice` 是否已加载。样例果蔬汁要求农夫乐事卷心菜，以及能接受农夫乐事番茄的番茄原料，也允许在同一 `|` 列表里加上森罗物语番茄。这些配方 ID 和样例原料**不是安装要求**；自己服务器上没有或修改了样例配方不代表匹配器坏了。重点看独立行为检查和你自己的配方。自 v1.6.1 起，样例配方存在时默认自检共 87 项：此前 80 项（匹配器检查、14 项陈酿显示检查、13 项火药解封检查，含真实 `Brew.seal` 事件和内存恢复，以及番茄 OR 列表和 `playerhead:` 检查）、6 项一击必杀的配置与计时逻辑检查，以及 1 项 v1.6.1 空槽/非药水物品分类回归检查。新增检查验证边界、限制和品质档位等纯逻辑，不会模拟玩家饮酒或实际攻击。自检不再要求样例番茄只能有一个 ID，并会提示 `|` 后重复写 `craftengine:` 前缀的错误。
 - 自 v1.1.1 起，自检会记录原始自定义数据访问是否可用，并按真实根层 `minecraft:custom_data` 结构构造 CraftEngine 样例；还会确认这些样例不含嵌套 Bukkit PDC 值、拥有正确 ID 的改名物品仍能匹配、外观相似但 ID 不同的物品不会匹配、旧版嵌套 PDC 样例仍可读，以及旧改名苹果兼容继续有效。自 v1.1.2 起，会额外用真实结构检查农夫乐事番茄和卷心菜，并单独构造旧 KaleidoscopeCookery 匹配器做兼容回归。
 - 传入配方 ID 时，如果已加载的普通或锅酿配方包含 `playerhead:` 原料，会输出解析得到的所有者标记，并验证每个列出的玩家名/UUID 构造出的对应头颅会被接受、无关玩家的头会被拒绝。它能验证 BreweryX 实际加载你的原料写法是否正确；配方需先启用并成功加载。
 - 如果该配方不含 `playerhead:` 原料，则沿用之前的火龙果样例诊断：检查已加载的普通/锅酿匹配器是否接受普通、金星、银星并拒绝种子。这类检查只针对样例 ID 组，不能代替测试你自己的物品。
@@ -614,7 +618,7 @@ v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真�
 
 ### 从源码构建
 
-需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.6.0。
+需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.6.1。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -629,8 +633,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` 是 JDK 根目录，使用其 `bin/` 下的 `javac` 和 `jar`。旧 API 可调整 `JavaRelease`。
 - `FoliaVersion` 必填，并写入产物文件名。针对 Folia 26.3 API 编译用 `26.3`，针对 Folia 26.2 API 编译用 `26.2`；必须与传入 `ServerDir` 的核心匹配。
 - `AnnotationsJar` 用于提供编译期 `org.jetbrains:annotations`（例如 Maven Central 的 26.0.2）。若服务器 `libraries/` 已有 `annotations-*.jar`，可以省略。
-- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.6.0-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.6.0-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，用 JDK 25 的编译器并传 `-JavaRelease 21`，使字节码目标为 Java 21，再传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
-- 若为土豆服构建，额外添加 `-PotatoEdition`。它会在 JAR 写入 `edition=potato` 标记和内置的固定关闭 `onehitkill.yml`，产物名为 `dist/BreweryX-CraftEngine-Bridge-1.6.0-folia<FoliaVersion>-potato.jar`。本次提供的土豆版面向 Folia 26.3；它不能与普通版混用。
+- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.6.1-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，用 JDK 25 的编译器并传 `-JavaRelease 21`，使字节码目标为 Java 21，再传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
+- 若为土豆服构建，额外添加 `-PotatoEdition`。它会在 JAR 写入 `edition=potato` 标记和内置的固定关闭 `onehitkill.yml`，产物名为 `dist/BreweryX-CraftEngine-Bridge-1.6.1-folia<FoliaVersion>-potato.jar`。本次提供的土豆版面向 Folia 26.3；它不能与普通版混用。
 - 本项目有意使用简短的 PowerShell 构建脚本，不使用 Gradle wrapper 或自动发布工作流。
 
 ### 项目结构

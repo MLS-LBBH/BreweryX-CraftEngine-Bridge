@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.6.1 — 2027-01-01
+
+### Fixed
+
+- **Gunpowder unsealing no longer crashes when a brewing stand has an empty bottle slot.** On Folia 26.3, `BrewerInventory.getItem(slot)` returns `null` for an empty slot. v1.6.0 passed that value directly to `Brew.get(...)`, which threw `NullPointerException` before it could recognise the real sealed bottles in the other slots. Because the exception aborted the whole pass, the gunpowder was not consumed and the bottle stayed sealed.
+- `GunpowderUnsealing.isSealedBottle(ItemStack)` now rejects `null` and non-potion items before calling `Brew.get`. The live scan uses this guard. No recipe, snapshot, or configuration format changed; v1.6.0 snapshots remain usable.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1: v1.6.1 loaded as `standard`; `/brewery bridgecheck` reported **87 passed, 0 failed** (including the new empty-slot/null/non-potion guard check). The v1.6.0 `NullPointerException` stack was reproduced in the production log before replacement; no player was online for an in-game unseal retry during automated validation, so that final retry is still required to confirm the user-visible result.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3.jar`, 56,748 bytes, SHA-256 `d73593762de07a8ca5f7c0fcfb62d4937dc1243b96d060cd0fa415a5764d2d51`, class major 69.
+- Standard Folia 26.2 JAR: `BreweryX-CraftEngine-Bridge-1.6.1-folia26.2.jar`, 56,747 bytes, SHA-256 `8e0a53762a483e7bbd38b0bc70b6c82cace17e8e3f7a93b54201b5ce553ea6a6`, class major 65. Compile-validated only.
+- Potato Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.1-folia26.3-potato.jar`, 56,750 bytes, SHA-256 `ed8117a3093493168fb7c6bda663334e5c752d550a0123caf966f06e455fe97c`, class major 69. Loaded on the isolated Paper 26.3 compatibility server with public BreweryX 3.7.1: `Build edition: potato (one-hit-kill locked off)`, **88 passed, 0 failed**, bridge one-hit-kill still locked off.
+- README (English and Simplified Chinese) and release notes updated for the hotfix and new artifact names.
+
 ## v1.6.0-potato.1 — 2027-01-01
 
 ### Potato edition
