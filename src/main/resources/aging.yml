@@ -1,0 +1,7 @@
+# BreweryX-CraftEngine-Bridge — half-year aging display
+# 半年粒度陈酿显示。只改变物品 Lore 中的年龄文字，不改变 BreweryX 的真实
+# 陈酿时间、配方进度、酒液品质或密封状态。
+
+# true  = display 0.5, 1.5, 2.5 ... years in between BreweryX's whole years.
+# false = leave BreweryX's original whole-year age line untouched.
+enabled: true

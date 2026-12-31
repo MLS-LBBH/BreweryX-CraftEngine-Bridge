@@ -5,15 +5,15 @@ import com.dre.brewery.api.addons.BreweryAddon;
 import com.dre.brewery.recipe.PluginItem;
 
 /**
- * Local BreweryX addon which adds three ingredient matchers and an optional,
- * configurable cauldron clock:
+ * Local BreweryX addon which adds three ingredient matchers, an optional,
+ * configurable cauldron clock, and an optional half-year aging display:
  *   craftengine:<item-id>[|<item-id>...] - one of the listed CraftEngine items
  *   mcpotion:<variant>     - a real poison potion, independent of its display name
  *   playerhead:<name-or-uuid>[|<...>] - a player head owned by that player
  */
 @AddonInfo(
         name = "BreweryX-CraftEngine-Bridge",
-        version = "1.3.0",
+        version = "1.4.0",
         author = "Local",
         description = "Match CraftEngine items, potion effects and specific player heads in BreweryX recipes"
 )
@@ -22,6 +22,7 @@ public final class BridgeAddon extends BreweryAddon {
     private static final String POTION_ID = "mcpotion";
     private static final String PLAYER_HEAD_ID = "playerhead";
     private CauldronClock cauldronClock;
+    private AgingDisplay agingDisplay;
 
     @Override
     public void onAddonPreEnable() {
@@ -36,6 +37,8 @@ public final class BridgeAddon extends BreweryAddon {
         registerCommand("bridgecheck", new BridgeCheckCommand());
         cauldronClock = new CauldronClock(this);
         registerListener(cauldronClock);
+        agingDisplay = new AgingDisplay(this);
+        registerListener(agingDisplay);
         getAddonLogger().info("Ingredient matchers ready: craftengine:<id>[|<id>...], "
                 + "mcpotion:<poison variant>, playerhead:<player|uuid>[|<player|uuid>...]");
     }
@@ -45,6 +48,9 @@ public final class BridgeAddon extends BreweryAddon {
         if (cauldronClock != null) {
             cauldronClock.reloadSettings();
         }
+        if (agingDisplay != null) {
+            agingDisplay.reloadSettings();
+        }
         getAddonLogger().info("Ingredient matchers active after BreweryX reload.");
     }
 
@@ -52,6 +58,9 @@ public final class BridgeAddon extends BreweryAddon {
     public void onAddonDisable() {
         if (cauldronClock != null) {
             cauldronClock.shutdown();
+        }
+        if (agingDisplay != null) {
+            agingDisplay.shutdown();
         }
         PluginItem.unRegisterForConfig(CRAFTENGINE_ID);
         PluginItem.unRegisterForConfig(POTION_ID);

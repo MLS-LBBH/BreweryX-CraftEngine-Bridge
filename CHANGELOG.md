@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.4.0 — 2026-12-31
+
+### Added
+
+- Optional half-year display for barrel-aged brews. BreweryX still owns the real ageing timer, quality, and stored data; the bridge only updates the numeric age line shown in the potion's Lore. Without the add-on (or with `enabled: false`) BreweryX keeps its original display.
+- Fractional results are applied from **0.5 through 200.5 years**: 0.50–0.99 → `0.5`, 1.50–1.99 → `1.5`, and so on, including `200.5` for 200.50–200.99. Values below 0.5, whole-year values, and ages from 201 onward are left to BreweryX's original display. Coloured barrel Lore keeps BreweryX's quality colour and star suffix.
+- `aging.yml`, generated at `plugins/BreweryX/addons/BridgeAddon/aging.yml` on first enable. `enabled` defaults to `true`; set it to `false` or remove the add-on to restore BreweryX's original display. `/brewery reload` reloads the setting.
+- `AgingDisplay.java`: handles BreweryX's age-modification event and restores the fractional age line when BreweryX converts coloured Lore back to its plain inventory form after certain inventory actions. It never changes the real age or quality.
+- Fourteen aging-display checks in `/brewery bridgecheck`: eleven boundary/format checks and three in-memory checks using BreweryX's real `BrewLore` writer. The checks confirm that a 0.5-year Lore line is written while the numeric Brew age stays unchanged, and that whole years are left to the original display. The default self-check now reports **67 passed, 0 failed** when the sample recipes are present.
+
+### Behaviour notes
+
+- Existing bottles are not batch-rewritten at startup. A new BreweryX age update or a handled inventory transition applies the new display.
+- This release does **not** implement sealing/unsealing controls. BreweryX's seal action is not changed.
+
+### Distributions
+
+- Folia 26.3 build 31 with BreweryX 3.7.1: `BreweryX-CraftEngine-Bridge-1.4.0-folia26.3.jar` (32,466 bytes, SHA-256 `88cde4ac6924cba220243034c1715389437850fabfc24dc76e5f230040189ffc`). Runtime-tested locally: loaded with the clock and half-year aging display enabled, generated both configs, passed 67/67 self-checks including the in-memory BrewLore write. No player was online, so a natural barrel-ageing event, live inventory movement, and an in-game right-click were not manually exercised.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.4.0-folia26.2.jar` (32,466 bytes, SHA-256 `9590ec3ddd11728028a6d856f8c78ac4bb807014a66bdff988369b3c4606123d`), compiled separately against the Folia 26.2 API; compile-validated only.
+- README (English and Simplified Chinese) documents the new display rules, configuration, generated files, validation scope, and updated build artifacts. Install only the JAR matching the server's Folia core in `plugins/BreweryX/addons/`.
+
 ## v1.3.0 — 2026-12-27
 
 ### Added

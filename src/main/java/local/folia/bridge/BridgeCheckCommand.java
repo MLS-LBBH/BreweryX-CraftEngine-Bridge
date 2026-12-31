@@ -1,6 +1,8 @@
 package local.folia.bridge;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
+import com.dre.brewery.BIngredients;
+import com.dre.brewery.Brew;
 import com.dre.brewery.BreweryPlugin;
 import com.dre.brewery.api.addons.AddonCommand;
 import com.dre.brewery.configuration.files.Lang;
@@ -46,6 +48,45 @@ final class BridgeCheckCommand implements AddonCommand {
         sender.sendMessage("[Bridge] BreweryX-CraftEngine-Bridge 配方自检");
         sender.sendMessage("[Bridge] 原始 custom_data 组件访问: "
                 + (CraftEngineItemIds.rawAccessAvailable() ? "可用" : "不可用"));
+
+        // Pure formatting checks for the optional half-year aging display. These
+        // do not depend on which sample recipes are installed on the server.
+        expect("陈酿显示：0.49 年尚未达到首个半年", AgingDisplay.halfYearNumber(0.49f) == null, true);
+        expect("陈酿显示：0.50 年显示 0.5", "0.5".equals(AgingDisplay.halfYearNumber(0.50f)), true);
+        expect("陈酿显示：0.99 年仍显示 0.5", "0.5".equals(AgingDisplay.halfYearNumber(0.99f)), true);
+        expect("陈酿显示：1.00 年保留原版整年", "1".equals(AgingDisplay.halfYearNumber(1.00f)), true);
+        expect("陈酿显示：1.49 年仍为 1", "1".equals(AgingDisplay.halfYearNumber(1.49f)), true);
+        expect("陈酿显示：1.50 年显示 1.5", "1.5".equals(AgingDisplay.halfYearNumber(1.50f)), true);
+        expect("陈酿显示：1.99 年仍显示 1.5", "1.5".equals(AgingDisplay.halfYearNumber(1.99f)), true);
+        expect("陈酿显示：2.00 年回到整年 2", "2".equals(AgingDisplay.halfYearNumber(2.00f)), true);
+        expect("陈酿显示：200.99 年显示 200.5", "200.5".equals(AgingDisplay.halfYearNumber(200.99f)), true);
+        expect("陈酿显示：201.00 年保留原版数百年", AgingDisplay.halfYearNumber(201.00f) == null, true);
+        expect("陈酿显示：非有限年龄不改写", AgingDisplay.halfYearNumber(Float.NaN) == null, true);
+
+        // Exercise BreweryX's actual Lore writer on a disposable item stack.
+        // Nothing is added to any player, inventory, barrel, or saved data.
+        try {
+            Brew syntheticBrew = new Brew(new BIngredients());
+            syntheticBrew.setAgeTime(0.5f);
+            ItemStack syntheticItem = new ItemStack(Material.POTION);
+            PotionMeta syntheticMeta = (PotionMeta) syntheticItem.getItemMeta();
+            boolean changed = AgingDisplay.applyAgeLine(syntheticBrew, syntheticMeta);
+            List<String> writtenLore = syntheticMeta.getLore();
+            expect("陈酿显示：真实 BreweryX Lore 写入 0.5 年",
+                    changed && writtenLore != null
+                            && writtenLore.stream().anyMatch(line -> line.contains("0.5")),
+                    true);
+            expect("陈酿显示：只改 Lore，不改 Brew 年龄",
+                    syntheticBrew.getAgeTime() == 0.5f, true);
+
+            syntheticBrew.setAgeTime(1.0f);
+            PotionMeta wholeYearMeta = (PotionMeta) new ItemStack(Material.POTION).getItemMeta();
+            expect("陈酿显示：整年年份交给 BreweryX 原版显示",
+                    AgingDisplay.applyAgeLine(syntheticBrew, wholeYearMeta), false);
+        } catch (Throwable t) {
+            expect("陈酿显示：内存 Lore 自检异常: " + t.getClass().getSimpleName()
+                    + ": " + t.getMessage(), true, false);
+        }
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
