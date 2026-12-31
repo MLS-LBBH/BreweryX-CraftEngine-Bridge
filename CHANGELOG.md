@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.6.4 — 2027-01-01
+
+### Changed — gunpowder stays untouched in the brewing stand
+
+- Gunpowder unsealing no longer consumes, clears, or returns the triggering stack. After a successful snapshot save, the complete original stack remains exactly where it was in the brewing stand's ingredient slot: nothing is deducted, nothing is added to the player's inventory, and nothing drops near the stand. This replaces the v1.6.3 reusable-catalyst return-to-inventory behaviour as well as the earlier single-use consumption.
+- The snapshot write and save check from v1.6.2 are unchanged. The bridge restores only eligible bottles and their snapshot data, resets the snapshot brew time, and calls `stand.update()` once. A failed save leaves bottles, brewing state, and the ingredient stack untouched.
+- The `consume-gunpowder` setting is no longer read. It has been removed from the supplied `unseal.yml` template; extra keys left in existing installations are ignored, so every installation uses the same untouched-stack behaviour. `send-messages: false` and the other unseal settings are unchanged. The success log field is now `gunpowder-retained=<count>`.
+- Leaving the gunpowder in place does not start ordinary brewing: BreweryX 3.7.1's brewing-stand distiller checks only for glowstone dust in the ingredient slot, and its gunpowder recipe entries are cauldron ingredients rather than stand distillation inputs.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.4 loaded with the default silent configuration. `/brewery bridgecheck` reported **88 passed, 0 failed**, including the updated gunpowder-retention policy check. The real-block `/brewery bridgecheck live-unseal` reported **10 passed, 0 failed**, logged `Gunpowder unseal: full=1, partial=0, failed=0, gunpowder-retained=3`, and cleaned up with `block=AIR, nearbyItems=0`. The probe verified that the actual block's ingredient slot still contained all three GUNPOWDER and that no gunpowder was dropped.
+- A player was online during the live run and the server log recorded four player-triggered successful unseals, each with `gunpowder-retained=64`. The automated probe does not simulate a player clicking the GUI; those live interactions supplement the automated checks.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.3.jar`, 61,854 bytes, SHA-256 `43a4241322579cdbeaa6236f4015678251600735c17a6903e13c42890c72d162`, class major 69. Runtime-tested as described above and deployed as the sole bridge JAR on the local server.
+- Standard Folia 26.2 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`, 61,849 bytes, SHA-256 `d1555b016e581d4c9e97864067b1fc802edae8b26543c4045c1ea230307ec2f2`, class major 65. Compiled against Folia 26.2 build 7; compile-validated only.
+- Potato Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.3-potato.jar`, 61,856 bytes, SHA-256 `c608e851d54252e6ae620e6f8d592344fbc3d566bb184014678da43191c913a2`, class major 69. Compiled only; not runtime-tested on Paper or the Potato custom core.
+- Updated README (English and Simplified Chinese), default `unseal.yml` comments, and release notes.
+
 ## v1.6.3 — 2027-01-01
 
 ### Changed — reusable gunpowder and silent unsealing

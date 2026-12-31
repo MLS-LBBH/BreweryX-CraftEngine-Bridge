@@ -1,14 +1,11 @@
 # BreweryX-CraftEngine-Bridge — gunpowder unsealing
 # 火药解封：把密封酒放入酿造台，在上方材料槽放火药（GUNPOWDER）。
-# 默认像催化剂一样不消耗火药：保存成功后整组火药原数退回玩家背包（背包满则掉落在酿造台旁）。
+# 保存成功后，材料槽里的整组火药原样留在酿造台，不消耗、不退回背包，也不会掉落在酿造台旁。
+# 没有可恢复的瓶子或保存失败时，火药保持原样。
 # 可同时解封三格中的密封酒。操作后会自动清掉酿造进度，避免普通酿造动画继续。
 
 # true = enable gunpowder unsealing at a brewing stand.
 enabled: true
-
-# false = reusable catalyst, the complete gunpowder stack is returned after a successful save (default).
-# true = legacy single-use mode: consume one gunpowder and return the rest.
-consume-gunpowder: false
 
 # false = do not send unseal success, partial, failure, or save-error messages to player chat (default).
 # true = send the configured messages below.
