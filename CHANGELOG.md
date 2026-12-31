@@ -1,6 +1,26 @@
 # Changelog
 
+## v1.6.2 — 2027-01-01
+
+### Fixed — live brewing-stand rollback and gunpowder duplication
+
+- **Gunpowder unsealing now commits through the snapshot inventory on Folia 26.3.** v1.6.0/v1.6.1 edited the live `CraftBrewingStand.getInventory()` and then called `CraftBrewingStand.update()`. Folia's `update()` wrote the older captured snapshot back to the real block, undoing the bottle restoration, while the bridge still consumed the check, reported success, and returned surplus gunpowder. This explains reports that a bottle stayed sealed and gunpowder appeared to multiply.
+- `GunpowderUnsealing.process(Location, Player)` now edits `stand.getSnapshotInventory()`, resets the snapshot brew time, calls `update()` once, and checks its return value. Success messages, consumption logging, and return of unused gunpowder happen only after a successful save. A failed save sends `messages.save-failed` (with a built-in fallback) and returns without consuming or duplicating gunpowder. The v1.6.1 empty-slot/null guard remains.
+- **Diagnostics now exercise a real placed brewing stand.** New `/brewery bridgecheck live-unseal` temporarily places a brewing stand near the default world spawn, restores its block state through BreweryX, reruns the bridge path, reads back the live block state, and cleans up. It checks the restored bottle, emptied ingredient slot, reset brew time, zeroed snapshot, and exact gunpowder accounting.
+- The 87 default checks work with gunpowder unsealing either enabled or disabled. In disabled mode, only the diagnostic fixture injects the missing snapshot; the production SEAL listener remains disabled. Live probe cleanup is logged as `live unseal probe cleanup: block=AIR, nearbyItems=0` in the verified local run.
+- Documentation now explicitly supersedes the v1.6.1 live-behavior claim: the in-memory restore checks were not sufficient to prove a real Folia block-state write. If unsealing was enabled on an affected server, administrators should audit duplicated gunpowder.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1: final standard v1.6.2 loaded cleanly. `/brewery bridgecheck` reported **87 passed, 0 failed** with unsealing disabled and again after enabling it. `/brewery bridgecheck live-unseal` reported **10 passed, 0 failed** in both modes, with cleanup `block=AIR, nearbyItems=0`. No player was online for the automated run; an in-game retry is still recommended.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.2-folia26.3.jar`, 61,847 bytes, SHA-256 `f9aa41ce79ff6f54527296375a8926f48511812b93e763610ee6e8f39be335ca`, class major 69. Runtime-tested as described above.
+- Standard Folia 26.2 JAR: `BreweryX-CraftEngine-Bridge-1.6.2-folia26.2.jar`, 61,843 bytes, SHA-256 `2b33e366a89ff4ab8aacc9e9748604ef7a8f7ec8913bb562a361548754594da5`, class major 65. Compiled against Folia 26.2 build 7; compile-validated only. Run `/brewery bridgecheck` and the live-unseal probe on your own staging server before production use.
+- Potato Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.2-folia26.3-potato.jar`, 61,849 bytes, SHA-256 `86c778a36c274a1d8ca3eceee824f6f5dd550e56b08bb939c4710cbb938a3b6a`, class major 69. Loaded on the isolated Paper 26.3 compatibility server with public BreweryX 3.7.1: `Build edition: potato (one-hit-kill locked off)`, **88 passed, 0 failed**, bridge one-hit-kill still locked off. Not tested on the Potato server's modified core.
+- README (English and Simplified Chinese) and release notes updated for the v1.6.2 fix, corrected validation scope, new artifact names, and the optional live-state diagnostic.
+
 ## v1.6.1 — 2027-01-01
+
+> **Correction:** the local self-check in v1.6.1 passed, but its live Folia 26.3 brewing-stand operation was still broken and could duplicate gunpowder. The successful in-memory restore described below did not validate the real block-state write. Use v1.6.2 or later; the v1.6.1 notes are retained for history only.
 
 ### Fixed
 

@@ -4,15 +4,21 @@ import com.dre.brewery.Brew;
 import com.dre.brewery.BIngredients;
 import com.dre.brewery.BreweryPlugin;
 import com.dre.brewery.api.events.brew.BrewModifyEvent;
+import com.dre.brewery.recipe.BRecipe;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrewingStand;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -30,9 +36,12 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Optional gunpowder unsealing for BreweryX sealed bottles.
@@ -53,6 +62,7 @@ final class GunpowderUnsealing implements Listener {
     private static final String DEFAULT_RESTORED = "&a火药解封完成：已恢复密封前的酒。";
     private static final String DEFAULT_PARTIAL = "&e火药已解除密封，但这是升级前密封的旧瓶：原料、年份和木桶记录已丢失，无法完整恢复。";
     private static final String DEFAULT_FAILED = "&c这瓶酒缺少可恢复的数据，无法解除密封。";
+    private static final String DEFAULT_SAVE_FAILED = "&c酿造台状态保存失败，解封已取消，药水和火药均未消耗，请重试。";
 
     enum Outcome {
         /** Original pre-seal brew data was restored, including ingredients and ageing. */
@@ -75,6 +85,7 @@ final class GunpowderUnsealing implements Listener {
     private volatile String restoredMessage;
     private volatile String partialMessage;
     private volatile String failedMessage;
+    private volatile String saveFailedMessage;
     private volatile boolean closed;
 
     GunpowderUnsealing(BridgeAddon addon) {
@@ -98,6 +109,7 @@ final class GunpowderUnsealing implements Listener {
         restoredMessage = valueOr(config.getString("messages.restored"), DEFAULT_RESTORED);
         partialMessage = valueOr(config.getString("messages.partial"), DEFAULT_PARTIAL);
         failedMessage = valueOr(config.getString("messages.failed"), DEFAULT_FAILED);
+        saveFailedMessage = valueOr(config.getString("messages.save-failed"), DEFAULT_SAVE_FAILED);
         if (initial) {
             addon.getAddonLogger().info("Gunpowder unsealing " + (enabled ? "enabled" : "disabled")
                     + ": brewing stand + gunpowder, old sealed bottles="
@@ -122,6 +134,10 @@ final class GunpowderUnsealing implements Listener {
 
     NamespacedKey snapshotKey() {
         return snapshotKey;
+    }
+
+    boolean isEnabled() {
+        return active();
     }
 
     /**
@@ -200,23 +216,32 @@ final class GunpowderUnsealing implements Listener {
      * Runs on the brewing stand's region one tick after the inventory change.
      * One gunpowder unseals every sealed bottle in the three potion slots.
      */
-    private void process(Location location, Player player) {
-        if (!active()) {
-            return;
+    private boolean process(Location location, Player player) {
+        return process(location, player, true);
+    }
+
+    private boolean process(Location location, Player player, boolean requireEnabled) {
+        if (requireEnabled && !active()) {
+            return false;
         }
         World world = location.getWorld();
         if (world == null || !world.isChunkLoaded(Math.floorDiv(location.getBlockX(), 16),
                 Math.floorDiv(location.getBlockZ(), 16))) {
-            return;
+            return false;
         }
         BlockState state = location.getBlock().getState();
         if (!(state instanceof BrewingStand stand)) {
-            return;
+            return false;
         }
-        BrewerInventory inventory = stand.getInventory();
+        // CraftBrewingStand#getInventory() returns the LIVE block entity, while
+        // stand.update() writes this state's original SNAPSHOT back. Editing the
+        // live inventory and then calling update() rolls back the edit, yet it
+        // previously still refunded the gunpowder (an item-duplication bug).
+        // Edit only the state's own snapshot, then commit that snapshot once.
+        BrewerInventory inventory = stand.getSnapshotInventory();
         ItemStack ingredient = inventory.getItem(3);
         if (ingredient == null || ingredient.getType() != Material.GUNPOWDER) {
-            return;
+            return false;
         }
 
         List<Integer> sealedSlots = new ArrayList<>(3);
@@ -226,7 +251,7 @@ final class GunpowderUnsealing implements Listener {
             }
         }
         if (sealedSlots.isEmpty()) {
-            return;
+            return false;
         }
 
         int full = 0;
@@ -250,7 +275,7 @@ final class GunpowderUnsealing implements Listener {
             if (player != null) {
                 sendMessage(player, failedMessage);
             }
-            return;
+            return false;
         }
 
         // Empty the ingredient slot rather than leaving extra gunpowder behind:
@@ -259,7 +284,25 @@ final class GunpowderUnsealing implements Listener {
         int left = remaining.getAmount() - 1;
         inventory.setItem(3, null);
         stand.setBrewingTime(0);
-        stand.update();
+        boolean saved;
+        try {
+            saved = stand.update();
+        } catch (RuntimeException ex) {
+            addon.getAddonLogger().warning("Could not save brewing stand while unsealing: "
+                    + ex.getClass().getSimpleName() + ": " + ex.getMessage());
+            saved = false;
+        }
+        if (!saved) {
+            // Nothing was copied to the live stand yet, so do not consume or
+            // refund anything. In particular, never give gunpowder back when
+            // the inventory write did not commit.
+            addon.getAddonLogger().warning("Gunpowder unseal cancelled: brewing stand update did not commit"
+                    + (player == null ? "" : ", player=" + player.getName()));
+            if (player != null) {
+                sendMessage(player, saveFailedMessage);
+            }
+            return false;
+        }
         if (left > 0) {
             remaining.setAmount(left);
             returnItem(player, location, remaining);
@@ -278,6 +321,199 @@ final class GunpowderUnsealing implements Listener {
         }
         addon.getAddonLogger().info("Gunpowder unseal: full=" + full + ", partial=" + partial
                 + ", failed=" + failed + (player == null ? "" : ", player=" + player.getName()));
+        return true;
+    }
+
+    /**
+     * Optional destructive diagnostic: /brewery bridgecheck live-unseal
+     *
+     * <p>Unlike the in-memory checks, this places a temporary brewing stand in
+     * an air block above the first world's spawn, performs the real BlockState
+     * snapshot -> inventory -> update cycle, and inspects the LIVE inventory
+     * afterwards. It catches exactly the class of bug where an in-memory
+     * restore succeeds but update() rolls the live inventory back. It works
+     * even while unsealing is disabled, and always restores the test block.</p>
+     */
+    void runLiveSnapshotProbe(CommandSender sender) {
+        final int[] tally = {0, 0};
+        try {
+            BRecipe recipe = BRecipe.getById("vegetable_juice");
+            if (recipe == null) {
+                sender.sendMessage("[Bridge][live-probe] SKIP: sample recipe vegetable_juice is not loaded.");
+                return;
+            }
+            Brew original = new Brew(9, 3, recipe, new BIngredients());
+            original.setAgeTime(1.5f);
+            original.setWood(com.dre.brewery.BarrelWoodType.OAK);
+            ItemStack bottle = original.createItem(null, false, null);
+            byte[] raw = rawBrewData(bottle);
+            original.seal(bottle, null);
+            // Normally our SEAL listener saved this already while unsealing is
+            // enabled. While disabled, add the same snapshot to the fixture.
+            if (!isEnabled() && raw != null && raw.length > 0 && snapshotOfMeta(bottle) == null) {
+                PotionMeta meta = (PotionMeta) bottle.getItemMeta();
+                meta.getPersistentDataContainer().set(snapshotKey, PersistentDataType.BYTE_ARRAY, raw.clone());
+                bottle.setItemMeta(meta);
+            }
+            if (!isSealedBottle(bottle) || snapshotOfMeta(bottle) == null) {
+                sender.sendMessage("[Bridge][live-probe] FAIL: could not construct a sealed snapshot bottle.");
+                addon.getAddonLogger().warning("live unseal probe: fixture creation failed");
+                return;
+            }
+            World world = org.bukkit.Bukkit.getWorlds().get(0);
+            Location spawn = world.getSpawnLocation();
+            Location probe = new Location(world, spawn.getBlockX() + 0.5,
+                    world.getMaxHeight() - 10, spawn.getBlockZ() + 0.5);
+            sender.sendMessage("[Bridge][live-probe] queued at " + world.getName() + " "
+                    + probe.getBlockX() + "," + probe.getBlockY() + "," + probe.getBlockZ()
+                    + " (temporary block; auto-cleanup)");
+            addon.getScheduler().runTask(probe, () -> executeLiveSnapshotProbe(sender, probe, bottle, tally));
+        } catch (Throwable t) {
+            sender.sendMessage("[Bridge][live-probe] ERROR: " + t.getClass().getSimpleName() + ": " + t.getMessage());
+            addon.getAddonLogger().warning("live unseal probe fixture error: " + t);
+        }
+    }
+
+    private byte[] snapshotOfMeta(ItemStack bottle) {
+        if (bottle == null || !(bottle.getItemMeta() instanceof PotionMeta meta)) {
+            return null;
+        }
+        return meta.getPersistentDataContainer().get(snapshotKey, PersistentDataType.BYTE_ARRAY);
+    }
+
+    private byte[] rawBrewData(ItemStack bottle) {
+        if (bottle == null || !(bottle.getItemMeta() instanceof PotionMeta meta)) {
+            return null;
+        }
+        return meta.getPersistentDataContainer().get(brewDataKey, PersistentDataType.BYTE_ARRAY);
+    }
+
+    private void executeLiveSnapshotProbe(CommandSender sender, Location location, ItemStack sealedBottle, int[] tally) {
+        World world = location.getWorld();
+        if (world == null) {
+            return;
+        }
+        Block block = location.getBlock();
+        BlockData originalData = block.getBlockData();
+        boolean modifiedBlock = false;
+        Set<UUID> oldItems = new HashSet<>();
+        Location center = location.clone().add(0.0, 1.0, 0.0);
+        for (Entity e : world.getNearbyEntities(center, 2.5, 2.5, 2.5)) {
+            if (e instanceof Item) {
+                oldItems.add(e.getUniqueId());
+            }
+        }
+        try {
+            if (!originalData.getMaterial().isAir()) {
+                failLive(sender, tally, "test location is not an air block; nothing was changed");
+                return;
+            }
+            block.setBlockData(org.bukkit.Bukkit.createBlockData(Material.BREWING_STAND), false);
+            modifiedBlock = true;
+            BlockState initialState = block.getState();
+            if (!(initialState instanceof BrewingStand armed)) {
+                failLive(sender, tally, "placed block did not yield a BrewingStand state");
+                return;
+            }
+            BrewerInventory armedInv = armed.getSnapshotInventory();
+            armedInv.setItem(0, sealedBottle.clone());
+            armedInv.setItem(1, null);
+            armedInv.setItem(2, null);
+            armedInv.setItem(3, new ItemStack(Material.GUNPOWDER, 3));
+            armed.setBrewingTime(400);
+            liveExpect(sender, tally, "fixture armed with a sealed bottle and 3 gunpowder", armed.update());
+            BrewingStand before = (BrewingStand) block.getState();
+            liveExpect(sender, tally, "live stand before unseal: sealed bottle present",
+                    isSealedBottle(before.getSnapshotInventory().getItem(0)));
+            liveExpect(sender, tally, "live stand before unseal: gunpowder x3 present",
+                    isMaterial(before.getSnapshotInventory().getItem(3), Material.GUNPOWDER, 3));
+
+            boolean committed = process(location, null, false);
+            liveExpect(sender, tally, "unseal reports commit=true", committed);
+
+            BrewingStand after = (BrewingStand) block.getState();
+            BrewerInventory afterInv = after.getSnapshotInventory();
+            ItemStack afterBottle = afterInv.getItem(0);
+            Brew afterBrew = afterBottle == null ? null : Brew.get(afterBottle);
+            liveExpect(sender, tally, "LIVE slot 0 no longer contains a sealed bottle", !isSealedBottle(afterBottle));
+            liveExpect(sender, tally, "LIVE slot 0 is the restored vegetable_juice",
+                    afterBrew != null && afterBrew.getCurrentRecipe() != null
+                            && "vegetable_juice".equalsIgnoreCase(afterBrew.getCurrentRecipe().getId()));
+            liveExpect(sender, tally, "restored bottle keeps quality=9 and snapshot is consumed",
+                    afterBrew != null && afterBrew.getQuality() == 9 && snapshotOfMeta(afterBottle) == null);
+            liveExpect(sender, tally, "LIVE ingredient slot is empty (not rolled back)", afterInv.getItem(3) == null);
+            liveExpect(sender, tally, "LIVE brew time is reset to 0", after.getBrewingTime() == 0);
+
+            int dropped = 0;
+            for (Entity e : world.getNearbyEntities(center, 2.5, 2.5, 2.5)) {
+                if (e instanceof Item item && !oldItems.contains(e.getUniqueId())) {
+                    ItemStack stack = item.getItemStack();
+                    if (stack.getType() == Material.GUNPOWDER) {
+                        dropped += stack.getAmount();
+                    }
+                }
+            }
+            liveExpect(sender, tally, "exactly 2 leftover gunpowder returned; total kept is 2, not 5",
+                    dropped == 2 && (afterInv.getItem(3) == null || afterInv.getItem(3).getType() != Material.GUNPOWDER));
+        } catch (Throwable t) {
+            failLive(sender, tally, "exception " + t.getClass().getSimpleName() + ": " + t.getMessage());
+            addon.getAddonLogger().warning("live unseal probe error: " + t);
+        } finally {
+            // Clear the test stand before removing it, even when an assertion
+            // fails. Never leave potion/gunpowder item entities at spawn.
+            try {
+                if (modifiedBlock) {
+                    BlockState state = block.getState();
+                    if (state instanceof BrewingStand stand) {
+                        BrewerInventory inv = stand.getSnapshotInventory();
+                        for (int slot = 0; slot <= 3; slot++) {
+                            inv.setItem(slot, null);
+                        }
+                        stand.setBrewingTime(0);
+                        stand.update();
+                    }
+                    block.setBlockData(originalData, false);
+                }
+            } catch (Throwable cleanupError) {
+                addon.getAddonLogger().warning("live unseal probe block cleanup failed: " + cleanupError);
+            }
+            try {
+                for (Entity e : world.getNearbyEntities(center, 2.5, 2.5, 2.5)) {
+                    if (e instanceof Item && !oldItems.contains(e.getUniqueId())) {
+                        e.remove();
+                    }
+                }
+            } catch (Throwable cleanupError) {
+                addon.getAddonLogger().warning("live unseal probe drop cleanup failed: " + cleanupError);
+            }
+            String cleanupState;
+            try {
+                cleanupState = "block=" + block.getType() + ", nearbyItems="
+                        + world.getNearbyEntities(center, 2.5, 2.5, 2.5).size();
+            } catch (Throwable cleanupError) {
+                cleanupState = "unavailable (" + cleanupError.getClass().getSimpleName() + ")";
+            }
+            sender.sendMessage("[Bridge][live-probe] 完成: " + tally[0] + " 通过, " + tally[1] + " 失败");
+            addon.getAddonLogger().info("live unseal probe completed: passed=" + tally[0] + ", failed=" + tally[1]);
+            addon.getAddonLogger().info("live unseal probe cleanup: " + cleanupState);
+        }
+    }
+
+    private static boolean isMaterial(ItemStack item, Material type, int amount) {
+        return item != null && item.getType() == type && item.getAmount() == amount;
+    }
+
+    private static void liveExpect(CommandSender sender, int[] tally, String label, boolean ok) {
+        if (ok) {
+            tally[0]++;
+        } else {
+            tally[1]++;
+        }
+        sender.sendMessage("[Bridge][live-probe] " + (ok ? "PASS " : "FAIL ") + label);
+    }
+
+    private static void failLive(CommandSender sender, int[] tally, String label) {
+        liveExpect(sender, tally, label, false);
     }
 
     /**

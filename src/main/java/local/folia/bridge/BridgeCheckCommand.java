@@ -53,6 +53,10 @@ final class BridgeCheckCommand implements AddonCommand {
         output = sender;
         passed = 0;
         failed = 0;
+        if (args != null && args.length > 1 && "live-unseal".equalsIgnoreCase(args[1])) {
+            unsealing.runLiveSnapshotProbe(sender);
+            return;
+        }
         sender.sendMessage("[Bridge] BreweryX-CraftEngine-Bridge 配方自检");
         sender.sendMessage("[Bridge] 原始 custom_data 组件访问: "
                 + (CraftEngineItemIds.rawAccessAvailable() ? "可用" : "不可用"));
@@ -301,10 +305,29 @@ final class BridgeCheckCommand implements AddonCommand {
             original.setDistillRuns((byte) 1);
             original.setWood(com.dre.brewery.BarrelWoodType.OAK);
             ItemStack bottle = original.createItem(null, false, null);
+            byte[] rawBeforeSeal = null;
+            ItemMeta beforeSealMeta = bottle.getItemMeta();
+            if (beforeSealMeta != null) {
+                rawBeforeSeal = beforeSealMeta.getPersistentDataContainer()
+                        .get(unsealing.brewDataKey(), PersistentDataType.BYTE_ARRAY);
+            }
             ItemStack ordinaryUnsealed = original.createItem(null, false, null);
             original.seal(bottle, null);
+            // With unsealing disabled the SEAL listener deliberately stores
+            // nothing. Exercise the restore path with the same original data
+            // attached to the disposable bottle, so other checks stay valid.
+            if (!unsealing.isEnabled() && snapshotOf(bottle) == null
+                    && rawBeforeSeal != null && rawBeforeSeal.length > 0) {
+                PotionMeta meta = (PotionMeta) bottle.getItemMeta();
+                meta.getPersistentDataContainer().set(unsealing.snapshotKey(), PersistentDataType.BYTE_ARRAY,
+                        rawBeforeSeal.clone());
+                bottle.setItemMeta(meta);
+            }
             byte[] snapshot = snapshotOf(bottle);
-            expect("解封：触发 SEAL 时保存了原件快照", snapshot != null && snapshot.length > 0, true);
+            expect(unsealing.isEnabled()
+                            ? "解封：触发 SEAL 时保存了原件快照"
+                            : "解封：功能关闭时测试夹具保留原件快照",
+                    snapshot != null && snapshot.length > 0, true);
             Brew sealed = Brew.get(bottle);
             expect("解封：密封后的物品确实被 BreweryX 标记为 stripped",
                     sealed != null && sealed.isStripped(), true);
