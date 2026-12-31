@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
@@ -39,6 +40,11 @@ final class BridgeCheckCommand implements AddonCommand {
     private int passed;
     private int failed;
     private CommandSender output;
+    private final GunpowderUnsealing unsealing;
+
+    BridgeCheckCommand(GunpowderUnsealing unsealing) {
+        this.unsealing = unsealing;
+    }
 
     @Override
     public void execute(BreweryPlugin plugin, Lang lang, CommandSender sender, String command, String[] args) {
@@ -87,6 +93,8 @@ final class BridgeCheckCommand implements AddonCommand {
             expect("陈酿显示：内存 Lore 自检异常: " + t.getClass().getSimpleName()
                     + ": " + t.getMessage(), true, false);
         }
+
+        checkGunpowderUnsealing();
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
@@ -269,6 +277,79 @@ final class BridgeCheckCommand implements AddonCommand {
             found |= checkPlayerHeadIngredients("锅酿 " + recipeId, cauldron.getIngredients());
         }
         return found;
+    }
+
+    /**
+     * Exercises the snapshot/unseal path entirely in memory. No player,
+     * brewing stand, inventory or world data is touched here.
+     */
+    private void checkGunpowderUnsealing() {
+        try {
+            BRecipe recipe = BRecipe.getById("vegetable_juice");
+            if (recipe == null) {
+                expect("解封自检需要已加载的 vegetable_juice 配方", true, false);
+                return;
+            }
+            Brew original = new Brew(9, 3, recipe, new BIngredients());
+            original.setAgeTime(1.5f);
+            original.setDistillRuns((byte) 1);
+            original.setWood(com.dre.brewery.BarrelWoodType.OAK);
+            ItemStack bottle = original.createItem(null, false, null);
+            ItemStack ordinaryUnsealed = original.createItem(null, false, null);
+            original.seal(bottle, null);
+            byte[] snapshot = snapshotOf(bottle);
+            expect("解封：触发 SEAL 时保存了原件快照", snapshot != null && snapshot.length > 0, true);
+            Brew sealed = Brew.get(bottle);
+            expect("解封：密封后的物品确实被 BreweryX 标记为 stripped",
+                    sealed != null && sealed.isStripped(), true);
+
+            GunpowderUnsealing.RestoreResult full = unsealing.restore(bottle);
+            expect("解封：有新快照的瓶恢复为 FULL", full.outcome() == GunpowderUnsealing.Outcome.FULL, true);
+            ItemStack restored = full.item();
+            Brew restoredBrew = Brew.get(restored);
+            expect("解封：快照恢复后不再是密封瓶",
+                    restoredBrew != null && !restoredBrew.isStripped() && !restoredBrew.isImmutable(), true);
+            expect("解封：快照保留密封前的品质",
+                    restoredBrew != null && restoredBrew.getQuality() == 9, true);
+            expect("解封：快照保留密封前的陈酿时间",
+                    restoredBrew != null && Math.abs(restoredBrew.getAgeTime() - 1.5f) < 0.0001f, true);
+            expect("解封：快照保留密封前的木桶材质",
+                    restoredBrew != null && restoredBrew.getWood() == com.dre.brewery.BarrelWoodType.OAK, true);
+            expect("解封：恢复后的物品不再带内部快照",
+                    restored != null && restored.getItemMeta() != null
+                            && !restored.getItemMeta().getPersistentDataContainer()
+                                    .has(unsealing.snapshotKey(), PersistentDataType.BYTE_ARRAY), true);
+
+            // Simulate a bottle sealed before this addon existed: remove its
+            // snapshot, leave only the stripped data BreweryX really stores.
+            ItemStack legacy = bottle.clone();
+            PotionMeta legacyMeta = (PotionMeta) legacy.getItemMeta();
+            legacyMeta.getPersistentDataContainer().remove(unsealing.snapshotKey());
+            legacy.setItemMeta(legacyMeta);
+            GunpowderUnsealing.RestoreResult partial = unsealing.restore(legacy);
+            expect("解封：没有快照的旧密封瓶只能部分恢复",
+                    partial.outcome() == GunpowderUnsealing.Outcome.PARTIAL, true);
+            Brew partialBrew = Brew.get(partial.item());
+            expect("解封：旧瓶部分恢复后可以使用但不再是密封状态",
+                    partialBrew != null && !partialBrew.isStripped() && !partialBrew.isImmutable(), true);
+            expect("解封：旧瓶部分恢复保留原有配方",
+                    partialBrew != null && partialBrew.getCurrentRecipe() != null
+                            && "vegetable_juice".equalsIgnoreCase(partialBrew.getCurrentRecipe().getId()), true);
+
+            GunpowderUnsealing.RestoreResult notSealed = unsealing.restore(ordinaryUnsealed);
+            expect("解封：普通未密封酒不触发恢复", notSealed.outcome() == GunpowderUnsealing.Outcome.FAILED, true);
+            expect("解封残留：失败时不产生替代物品", notSealed.item() == null, true);
+        } catch (Throwable t) {
+            expect("解封：内存自检异常: " + t.getClass().getSimpleName() + ": " + t.getMessage(), true, false);
+        }
+    }
+
+    private byte[] snapshotOf(ItemStack bottle) {
+        if (bottle == null || bottle.getItemMeta() == null) {
+            return null;
+        }
+        return bottle.getItemMeta().getPersistentDataContainer()
+                .get(unsealing.snapshotKey(), PersistentDataType.BYTE_ARRAY);
     }
 
     private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {

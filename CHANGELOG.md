@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.5.0 — 2026-12-31
+
+### Added
+
+- Optional gunpowder unsealing at a brewing stand. Put sealed bottles in the three bottle slots and gunpowder in the ingredient slot. One gunpowder is consumed for all eligible bottles restored in that pass (up to three), and surplus gunpowder is returned rather than starting another vanilla brewing operation. The trigger works with hand placement, shift-click, and hopper input.
+- A snapshot is saved when v1.5.0 observes BreweryX's real seal event. Unsealing a newly sealed bottle restores its pre-seal ingredients, recipe, quality, alcohol, distillation progress, age, and barrel wood, and makes it an ordinary usable unsealed bottle again.
+- `allow-legacy-unseal` (default `true`): bottles already sealed before v1.5.0 have no snapshot and can only be partially restored from their remaining recipe, quality, alcohol, and distillation progress. Their lost ingredients cannot be recovered, aging resets to zero, and barrel wood is cleared. Set the option to `false` to reject legacy bottles; if none of the bottles in that pass can be restored, gunpowder is not consumed. Other eligible bottles in the same batch can still be restored.
+- `unseal.yml`, generated at `plugins/BreweryX/addons/BridgeAddon/unseal.yml` on first enable, with `enabled`, `allow-legacy-unseal`, and `messages.restored`, `messages.partial`, and `messages.failed` settings. `/brewery reload` reloads these settings. With `enabled: false`, the add-on leaves brewing stands to BreweryX's normal behaviour.
+- Thirteen gunpowder-unsealing checks in `/brewery bridgecheck`, bringing the local default total to **80 passed, 0 failed** with the sample recipes loaded. The tests trigger BreweryX's real `Brew.seal` event on an in-memory bottle, verify full restore and legacy partial restore, and reject ordinary unsealed items.
+
+### Behaviour notes
+
+- BreweryX itself irreversibly discards ingredients, aging time, and barrel wood when sealing. The bridge does not alter BreweryX's sealing code or recipes; it stores its restore snapshot as internal item data while the add-on observes the seal. There is no command for editing snapshots.
+- Only bottles sealed while v1.5.0 is active can receive a full snapshot. Older sealed bottles remain limited to partial restoration as described above. Back up bottles that cannot be risked.
+- Automated tests ran with no player online. Natural barrel aging, live inventory movement, an in-game right-click, and manual slot interaction in a real brewing stand screen were not exercised; the real BreweryX seal event and restoration were exercised in memory.
+
+### Distributions
+
+- Folia 26.3 build 31 with BreweryX 3.7.1: `BreweryX-CraftEngine-Bridge-1.5.0-folia26.3.jar` (44,045 bytes, SHA-256 `1bf4ee367b8d18241102f8b018f2a500c1486fb8c57cf540d58fd6eacf24c10c`). Loaded locally with clock, aging, and unsealing enabled; generated `unseal.yml` and passed 80/80 self-checks.
+- Folia 26.2 build 7: `BreweryX-CraftEngine-Bridge-1.5.0-folia26.2.jar` (44,045 bytes, SHA-256 `f3a57dda2353bab7f4dc82accdde5ae1e89538af963ce6777732a787632a6f6b`), compiled separately against the Folia 26.2 API; compile-validated only.
+- README (English and Simplified Chinese) documents the unsealing workflow, snapshot and legacy limitations, settings, diagnostics, and updated build artifacts.
+
 ## v1.4.0 — 2026-12-31
 
 ### Added

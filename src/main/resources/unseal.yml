@@ -1,0 +1,22 @@
+# BreweryX-CraftEngine-Bridge — gunpowder unsealing
+# 火药解封：把密封酒放入酿造台，在上方材料槽放火药（GUNPOWDER）。
+# 每次操作消耗 1 个火药，可同时解封三格中的密封酒；多余火药会退回玩家背包。
+# 操作后会自动清掉酿造进度，避免普通酿造动画继续。
+
+# true = enable gunpowder unsealing at a brewing stand.
+enabled: true
+
+# true = also unseal bottles that were sealed before this addon was installed.
+# Such old bottles have NO full snapshot: BreweryX already erased ingredients,
+# ageing time and barrel wood. They can only be partially restored from the
+# remaining recipe, quality, alcohol and distillation progress. Recommend that
+# players drink or trade old sealed bottles as intended, or accept this partial
+# restore; no setting can recover data BreweryX did not save.
+# false = only bottles sealed while this addon is enabled can be unsealed.
+allow-legacy-unseal: true
+
+# Legacy '&' color codes are supported. One message per restored category.
+messages:
+  restored: '&a火药解封完成：已恢复密封前的酒。'
+  partial: '&e火药已解除密封，但这是升级前密封的旧瓶：原料、年份和木桶记录已丢失，无法完整恢复。'
+  failed: '&c这瓶酒缺少可恢复的数据，无法解除密封。'

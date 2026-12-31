@@ -13,7 +13,7 @@ import com.dre.brewery.recipe.PluginItem;
  */
 @AddonInfo(
         name = "BreweryX-CraftEngine-Bridge",
-        version = "1.4.0",
+        version = "1.5.0",
         author = "Local",
         description = "Match CraftEngine items, potion effects and specific player heads in BreweryX recipes"
 )
@@ -23,6 +23,7 @@ public final class BridgeAddon extends BreweryAddon {
     private static final String PLAYER_HEAD_ID = "playerhead";
     private CauldronClock cauldronClock;
     private AgingDisplay agingDisplay;
+    private GunpowderUnsealing gunpowderUnsealing;
 
     @Override
     public void onAddonPreEnable() {
@@ -34,7 +35,9 @@ public final class BridgeAddon extends BreweryAddon {
         // BreweryX loads recipes between onAddonPreEnable and onAddonEnable.
         // Registering again is harmless and also covers addons reloaded at runtime.
         registerMatchers();
-        registerCommand("bridgecheck", new BridgeCheckCommand());
+        gunpowderUnsealing = new GunpowderUnsealing(this);
+        registerListener(gunpowderUnsealing);
+        registerCommand("bridgecheck", new BridgeCheckCommand(gunpowderUnsealing));
         cauldronClock = new CauldronClock(this);
         registerListener(cauldronClock);
         agingDisplay = new AgingDisplay(this);
@@ -51,6 +54,9 @@ public final class BridgeAddon extends BreweryAddon {
         if (agingDisplay != null) {
             agingDisplay.reloadSettings();
         }
+        if (gunpowderUnsealing != null) {
+            gunpowderUnsealing.reloadSettings();
+        }
         getAddonLogger().info("Ingredient matchers active after BreweryX reload.");
     }
 
@@ -61,6 +67,9 @@ public final class BridgeAddon extends BreweryAddon {
         }
         if (agingDisplay != null) {
             agingDisplay.shutdown();
+        }
+        if (gunpowderUnsealing != null) {
+            gunpowderUnsealing.shutdown();
         }
         PluginItem.unRegisterForConfig(CRAFTENGINE_ID);
         PluginItem.unRegisterForConfig(POTION_ID);
