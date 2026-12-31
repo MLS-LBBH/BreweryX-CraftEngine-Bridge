@@ -372,6 +372,11 @@ final class BridgeCheckCommand implements AddonCommand {
             GunpowderUnsealing.RestoreResult notSealed = unsealing.restore(ordinaryUnsealed);
             expect("解封：普通未密封酒不触发恢复", notSealed.outcome() == GunpowderUnsealing.Outcome.FAILED, true);
             expect("解封残留：失败时不产生替代物品", notSealed.item() == null, true);
+            expect("解封：默认返还整组火药（不消耗），旧单次模式仅扣 1 个",
+                    GunpowderUnsealing.gunpowderToReturn(3, false) == 3
+                            && GunpowderUnsealing.gunpowderToReturn(1, false) == 1
+                            && GunpowderUnsealing.gunpowderToReturn(3, true) == 2
+                            && GunpowderUnsealing.gunpowderToReturn(1, true) == 0, true);
         } catch (Throwable t) {
             expect("解封：内存自检异常: " + t.getClass().getSimpleName() + ": " + t.getMessage(), true, false);
         }

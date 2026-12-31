@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.6.3 — 2027-01-01
+
+### Changed — reusable gunpowder and silent unsealing
+
+- Gunpowder unsealing now defaults to `consume-gunpowder: false`, a reusable-catalyst mode. The submitted snapshot still clears the ingredient slot so BreweryX does not start ordinary brewing; only after `stand.update()` succeeds does the bridge return the complete original gunpowder stack to the player's inventory (overflow drops near the stand). No gunpowder is lost on a successful unseal. Set `consume-gunpowder: true` to keep the legacy single-use behaviour (one consumed, remainder returned).
+- Added `send-messages: false` by default. Automatic player chat output for success, partial restoration, failed/legacy rejection, and save errors is suppressed; console logging and explicit operator diagnostics remain. Existing files that omit the new keys use these defaults; the supplied `unseal.yml` template documents both options.
+- The v1.6.2 snapshot-inventory commit fix remains in place. Failed saves still leave bottles, brewing state, and gunpowder unchanged.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1, using the new defaults: v1.6.3 loaded as standard; `/brewery bridgecheck` reported **88 passed, 0 failed**. The real-block `/brewery bridgecheck live-unseal` reported **10 passed, 0 failed**, logged `Gunpowder unseal: full=1, partial=0, failed=0, gunpowder-returned=3`, and cleaned up with `block=AIR, nearbyItems=0`. No player was online; automated checks did not simulate a GUI click or verify human-visible chat silence. Legacy single-use accounting is covered by the deterministic self-check, not a separate live-mode run.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.3-folia26.3.jar`, 62,439 bytes, SHA-256 `0e1be0d8a60975335501a375d30480d75ba86b42fcd18c4e595b3f386c3388f6`, class major 69. Runtime-tested as described above.
+- Standard Folia 26.2 JAR: `BreweryX-CraftEngine-Bridge-1.6.3-folia26.2.jar`, 62,439 bytes, SHA-256 `cc95aaae69d75842e8d234d28799701941bbb203c7a9c3c86747400a54a83cf3`, class major 65. Compiled against Folia 26.2 build 7; compile-validated only.
+- Potato Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.3-folia26.3-potato.jar`, 62,441 bytes, SHA-256 `8cc01853fa1abc19de13ab636fb3abf341639c82bf16c2a195154278cfe76d2f`, class major 69. Compiled only; not runtime-tested on Paper or the Potato custom core.
+- Updated README (English and Simplified Chinese), default `unseal.yml` comments, and release notes.
+
 ## v1.6.2 — 2027-01-01
 
 ### Fixed — live brewing-stand rollback and gunpowder duplication

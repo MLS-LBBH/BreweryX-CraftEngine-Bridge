@@ -82,6 +82,8 @@ final class GunpowderUnsealing implements Listener {
     private final NamespacedKey snapshotKey;
     private volatile boolean enabled;
     private volatile boolean allowLegacy;
+    private volatile boolean consumeGunpowder;
+    private volatile boolean sendMessages;
     private volatile String restoredMessage;
     private volatile String partialMessage;
     private volatile String failedMessage;
@@ -106,6 +108,8 @@ final class GunpowderUnsealing implements Listener {
         YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
         enabled = config.getBoolean("enabled", true);
         allowLegacy = config.getBoolean("allow-legacy-unseal", true);
+        consumeGunpowder = config.getBoolean("consume-gunpowder", false);
+        sendMessages = config.getBoolean("send-messages", false);
         restoredMessage = valueOr(config.getString("messages.restored"), DEFAULT_RESTORED);
         partialMessage = valueOr(config.getString("messages.partial"), DEFAULT_PARTIAL);
         failedMessage = valueOr(config.getString("messages.failed"), DEFAULT_FAILED);
@@ -113,7 +117,10 @@ final class GunpowderUnsealing implements Listener {
         if (initial) {
             addon.getAddonLogger().info("Gunpowder unsealing " + (enabled ? "enabled" : "disabled")
                     + ": brewing stand + gunpowder, old sealed bottles="
-                    + (allowLegacy ? "partial restore allowed" : "refused") + ", config=" + configFile.getPath());
+                    + (allowLegacy ? "partial restore allowed" : "refused")
+                    + ", consume-gunpowder=" + consumeGunpowder
+                    + ", send-messages=" + sendMessages
+                    + ", config=" + configFile.getPath());
             if (enabled && !allowLegacy) {
                 addon.getAddonLogger().info("Only bottles sealed while this addon is enabled carry a full restore snapshot.");
             }
@@ -138,6 +145,21 @@ final class GunpowderUnsealing implements Listener {
 
     boolean isEnabled() {
         return active();
+    }
+
+    /**
+     * Gunpowder is a reusable catalyst by default. The legacy single-use mode
+     * remains available through {@code consume-gunpowder: true}.
+     */
+    static int gunpowderToReturn(int originalAmount, boolean consumeOne) {
+        if (originalAmount <= 0) {
+            return 0;
+        }
+        return consumeOne ? originalAmount - 1 : originalAmount;
+    }
+
+    int gunpowderToReturn(int originalAmount) {
+        return gunpowderToReturn(originalAmount, consumeGunpowder);
     }
 
     /**
@@ -272,16 +294,17 @@ final class GunpowderUnsealing implements Listener {
             inventory.setItem(slot, result.item());
         }
         if (full + partial == 0) {
-            if (player != null) {
+            if (player != null && sendMessages) {
                 sendMessage(player, failedMessage);
             }
             return false;
         }
 
-        // Empty the ingredient slot rather than leaving extra gunpowder behind:
-        // vanilla must not immediately start a second brewing animation.
-        ItemStack remaining = ingredient.clone();
-        int left = remaining.getAmount() - 1;
+        // Always clear the ingredient slot in the committed snapshot so vanilla
+        // cannot start a normal brew. In the default reusable mode the entire
+        // original stack is returned after the save commits.
+        ItemStack returned = ingredient.clone();
+        int returnCount = gunpowderToReturn(returned.getAmount());
         inventory.setItem(3, null);
         stand.setBrewingTime(0);
         boolean saved;
@@ -298,17 +321,17 @@ final class GunpowderUnsealing implements Listener {
             // the inventory write did not commit.
             addon.getAddonLogger().warning("Gunpowder unseal cancelled: brewing stand update did not commit"
                     + (player == null ? "" : ", player=" + player.getName()));
-            if (player != null) {
+            if (player != null && sendMessages) {
                 sendMessage(player, saveFailedMessage);
             }
             return false;
         }
-        if (left > 0) {
-            remaining.setAmount(left);
-            returnItem(player, location, remaining);
+        if (returnCount > 0) {
+            returned.setAmount(returnCount);
+            returnItem(player, location, returned);
         }
 
-        if (player != null) {
+        if (player != null && sendMessages) {
             if (full > 0) {
                 sendMessage(player, restoredMessage);
             }
@@ -320,7 +343,8 @@ final class GunpowderUnsealing implements Listener {
             }
         }
         addon.getAddonLogger().info("Gunpowder unseal: full=" + full + ", partial=" + partial
-                + ", failed=" + failed + (player == null ? "" : ", player=" + player.getName()));
+                + ", failed=" + failed + ", gunpowder-returned=" + returnCount
+                + (player == null ? "" : ", player=" + player.getName()));
         return true;
     }
 
@@ -444,6 +468,7 @@ final class GunpowderUnsealing implements Listener {
             liveExpect(sender, tally, "LIVE ingredient slot is empty (not rolled back)", afterInv.getItem(3) == null);
             liveExpect(sender, tally, "LIVE brew time is reset to 0", after.getBrewingTime() == 0);
 
+            int expectedReturn = gunpowderToReturn(3);
             int dropped = 0;
             for (Entity e : world.getNearbyEntities(center, 2.5, 2.5, 2.5)) {
                 if (e instanceof Item item && !oldItems.contains(e.getUniqueId())) {
@@ -453,8 +478,10 @@ final class GunpowderUnsealing implements Listener {
                     }
                 }
             }
-            liveExpect(sender, tally, "exactly 2 leftover gunpowder returned; total kept is 2, not 5",
-                    dropped == 2 && (afterInv.getItem(3) == null || afterInv.getItem(3).getType() != Material.GUNPOWDER));
+            liveExpect(sender, tally, "gunpowder returned=" + expectedReturn
+                            + " of 3 (consume=" + consumeGunpowder + "); ingredient slot stays clear",
+                    dropped == expectedReturn
+                            && (afterInv.getItem(3) == null || afterInv.getItem(3).getType() != Material.GUNPOWDER));
         } catch (Throwable t) {
             failLive(sender, tally, "exception " + t.getClass().getSimpleName() + ": " + t.getMessage());
             addon.getAddonLogger().warning("live unseal probe error: " + t);
