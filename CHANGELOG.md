@@ -1,5 +1,53 @@
 # Changelog
 
+## v1.6.6 — 2027-01-02
+
+### Added — Q.E.D. guard skill「不灭论证」
+
+- Added `/brewery qedguard <player> <seconds>` (alias `breweryx qedguard ...`, permission `bridge.qedguard`, console allowed). It prepares one timed defensive charge for an online player; it needs no configuration file.
+- Durations clamp to 1–60 seconds. Re-granting merges with `Math.max` on the expiry: it extends a window but never stacks charges or shortens a longer existing window.
+- While active, the first otherwise-lethal ordinary damage (priority `HIGHEST`, cancelled events ignored, `finalDamage >= health`) is cancelled, fire ticks are cleared, health is restored to the current `MAX_HEALTH` attribute, and the charge is consumed atomically. Void, world-border, and direct `KILL` damage bypass this ordinary damage listener.
+- Grant cue: delayed gold action bar `证毕 · 不灭论证已就绪（剩余 N 秒）` and beacon-activate sound. Trigger cue: totem and end-rod particles, totem and beacon sounds, and action bar `证毕 · 此身即证明`. Cosmetics are best-effort and cannot undo the cancellation or heal.
+- Added a bridge-only LaoWu interaction in the standard edition: before the bridge's one-hit-kill applies `generic_kill`, it checks the victim's Q.E.D. guard. When the guard is active, the attacker's charge and defender's guard are both consumed and the victim survives at full health. The attacker receives `必杀被「证毕 · 不灭论证」抵消了`. This does not intercept a custom core's native kill path.
+- Guard state is cleared on use, expiry, death, quit, addon shutdown, or `/brewery reload`. The Q.E.D. recipe now invokes `qedguard` for 3 seconds at `+`, 6 seconds at `++`, and 10 seconds at `+++`.
+- Added five side-effect-free self-checks for duration clamping, default 3/6/10 tiers, fatal-damage boundary, expiry boundary, and empty state.
+
+### Changed — Q.E.D. recipe uses effective buff-level caps
+
+- Updated the live `recipes.yml` Q.E.D. effect levels only where higher levels add no gameplay effect: Regeneration VIII–X → VI (every-tick healing already reached), Resistance VI–VII → V (full reduction), Fire Resistance IV–V → I (immunity already complete), and Conduit Power IV–V → I (no extra benefit). Speed, Haste, Strength, Absorption, Health Boost, Saturation, Night Vision, and Dolphin's Grace retain their existing ranges.
+- The recipe already granted resistance/regeneration values above the effective caps from the previous balance change; those over-cap values are now removed.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.6 loaded as the sole bridge JAR; `/brewery bridgecheck` reported **93 passed, 0 failed** (88 existing checks plus 5 new guard checks). Console smoke tests confirmed the qedguard usage message and offline-player rejection.
+- With player MLS_LBBH online, the deployed Q.E.D. recipe's `+++` completion invoked the new command twice (00:19:30 and 00:20:03) and the log recorded a 10-second `/brewery qedguard` grant both times. The existing Q.E.D. reward helper still handled the same completions correctly (`first_time=false, paper_given=false`).
+- The deterministic checks validate pure rules; the actual lethal-hit trigger, atomic consumption, heal, and LaoWu trade require live combat and were not simulated by the self-check. Verify those interactions on staging with backups before production reliance.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.6-folia26.3.jar`, 75,524 bytes, SHA-256 `effbcb4da7b1b9183687544f82ec94ef90700bc7eeb18202a1a449f140b66256`, class major 69. Deployed on the local server with a clean restart.
+- The public v1.6.6 distribution contains only the standard Folia 26.3 build; no Folia 26.2 v1.6.6 build was produced. A separate Potato-edition v1.6.6 build exists for the Potato server's custom core only, is supplied privately, and is not attached to this GitHub Release. It is compile-validated only.
+- Updated README (English and Simplified Chinese).
+
+## v1.6.5 — 2027-01-01
+
+### Added — Q.E.D. reward helper
+
+- Added `/brewery qedreward <player>` for BreweryX `servercommands`, such as the Q.E.D. recipe's existing `+++ breweryx qedreward %player_name%` line. On the first successful call it adds the online player to the gold-prefixed `[解出者] ` team `solvers`, records the persistent scoreboard tag `qed_solver`, and gives one gold, bold, glinting paper certificate named `Q.E.D.` with the purple italic lore `答案不是终点，提问才是。`. If the inventory is full, the certificate drops naturally at the player's location.
+- A first-time grant moves the player out of any other scoreboard team before joining `solvers`. Later calls ensure the team colour and prefix without giving another certificate or duplicating the tag. Existing Q.E.D. certificates in the inventory are counted but never reissued.
+- Added `/brewery qedreward status <player>` to report the player's team, persistent tag, and certificate count, and `/brewery qedreward reset <player>` to remove the `solvers` membership, `qed_solver` tag, and matching certificates. The command is registered as `qedreward` with permission node `bridge.qedreward`; it works from the console and can be invoked by BreweryX recipe commands.
+- **Folia compatibility:** Folia 26.3 rejects `Scoreboard.registerNewTeam(...)` with `UnsupportedOperationException`. The bridge therefore creates `solvers` through the server scoreboard's `addPlayerTeam` method and then uses the ordinary Bukkit `Team` wrapper for colour, prefix, and membership. If team creation fails, the error is logged and no partial reward is issued.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.5 loaded as the sole bridge JAR; `/brewery bridgecheck` reported **88 passed, 0 failed**.
+- In-game validation with an online player:
+  - Q.E.D. `+` (quality 1) and `++` (quality 4) did not grant the reward; only the recipe's `+++` command triggers it.
+  - The first `+++` completion (quality 8) logged `first_time=true, paper_given=true` and changed status from `team=none, tag=false, certificates=0` to `team=solvers, tag=true, certificates=1`.
+  - A second `+++` completion (quality 10) logged `first_time=false, paper_given=false` and kept the certificate count at 1.
+  - A reset removed the team membership, tag, and one certificate; the final status returned to `team=none, tag=false, certificates=0`.
+- An earlier pre-release build of this change failed on first grant with `UnsupportedOperationException` from `CraftScoreboard.registerNewTeam`. The final JAR contains the server-handle team creation described above and is the build used for the successful validation above.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.5-folia26.3.jar`, 67,280 bytes, SHA-256 `d0c775c333450e266ca1ce11d005aa72dd3ca89b9ec9479e844471c60059bd51`, class major 69. Runtime-tested and deployed on the local server.
+- v1.6.5 distribution in this change is the standard Folia 26.3 build only. No Folia 26.2 or Potato-edition v1.6.5 artifact was built or tested.
+- Updated README (English and Simplified Chinese).
+
 ## v1.6.4 — 2027-01-01
 
 ### Changed — gunpowder stays untouched in the brewing stand

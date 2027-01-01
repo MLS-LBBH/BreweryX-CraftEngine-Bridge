@@ -42,10 +42,12 @@ final class BridgeCheckCommand implements AddonCommand {
     private CommandSender output;
     private final GunpowderUnsealing unsealing;
     private final OneHitKillManager oneHitKill;
+    private final QedGuardManager qedGuard;
 
-    BridgeCheckCommand(GunpowderUnsealing unsealing, OneHitKillManager oneHitKill) {
+    BridgeCheckCommand(GunpowderUnsealing unsealing, OneHitKillManager oneHitKill, QedGuardManager qedGuard) {
         this.unsealing = unsealing;
         this.oneHitKill = oneHitKill;
+        this.qedGuard = qedGuard;
     }
 
     @Override
@@ -102,6 +104,7 @@ final class BridgeCheckCommand implements AddonCommand {
 
         checkGunpowderUnsealing();
         checkOneHitKill();
+        checkQedGuard();
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
@@ -431,6 +434,35 @@ final class BridgeCheckCommand implements AddonCommand {
                     + "，已载入配方数=" + oneHitKill.configuredRecipeCount()
                     + "；这些配置只影响实际饮酒，不会修改酿造配方。");
         }
+    }
+
+    /**
+     * Side-effect-free checks for the Q.E.D. guard state rules. No player is
+     * granted a real guard and no damage or inventory data is touched.
+     */
+    private void checkQedGuard() {
+        expect("证毕守护：1～60秒时长范围会钳制输入",
+                QedGuardManager.clampSeconds(-5) == 1
+                        && QedGuardManager.clampSeconds(0) == 1
+                        && QedGuardManager.clampSeconds(6) == 6
+                        && QedGuardManager.clampSeconds(61) == 60, true);
+        expect("证毕守护：Q.E.D.默认档位为3/6/10秒",
+                OneHitKillManager.selectDuration(QedGuardManager.DEFAULT_QED_DURATIONS, 0) == 3
+                        && OneHitKillManager.selectDuration(QedGuardManager.DEFAULT_QED_DURATIONS, 5) == 6
+                        && OneHitKillManager.selectDuration(QedGuardManager.DEFAULT_QED_DURATIONS, 10) == 10, true);
+        expect("证毕守护：致死判定含等于生命值的边界",
+                QedGuardManager.isFatal(7.0D, 7.0D)
+                        && QedGuardManager.isFatal(8.0D, 7.0D)
+                        && !QedGuardManager.isFatal(6.99D, 7.0D)
+                        && !QedGuardManager.isFatal(1.0D, 0.0D), true);
+        expect("证毕守护：到期边界后立即失效（等于到期时刻仍有效）",
+                !QedGuardManager.expired(1000L, 1000L)
+                        && QedGuardManager.expired(1000L, 1001L), true);
+        expect("证毕守护：新管理器没有预置状态且空UUID不生效",
+                qedGuard.isEnabled() && qedGuard.activeCount() == 0 && !qedGuard.isActive(null), true);
+        output.sendMessage("[Bridge] Q.E.D. 守护「不灭论证」: "
+                + (qedGuard.isEnabled() ? "启用" : "关闭")
+                + "，命令=/brewery qedguard <玩家> <秒数>；单次抵消致命伤害并回满生命。");
     }
 
     private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {
