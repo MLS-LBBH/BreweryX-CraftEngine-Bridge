@@ -4,6 +4,8 @@ import com.dre.brewery.Brew;
 import com.dre.brewery.BreweryPlugin;
 import com.dre.brewery.api.events.brew.BrewDrinkEvent;
 import com.dre.brewery.recipe.BRecipe;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -50,14 +52,16 @@ final class OneHitKillManager implements Listener {
     static final int[] DEFAULT_LAOWU_DURATIONS = {3, 4, 5};
 
     private final BridgeAddon addon;
+    private final QedGuardManager qedGuard;
     private final File configFile;
     private final ConcurrentHashMap<UUID, Long> active = new ConcurrentHashMap<>();
     private volatile boolean enabled;
     private volatile boolean closed;
     private volatile Map<String, int[]> recipeDurations = Map.of();
 
-    OneHitKillManager(BridgeAddon addon) {
+    OneHitKillManager(BridgeAddon addon, QedGuardManager qedGuard) {
         this.addon = addon;
+        this.qedGuard = qedGuard;
         addon.getAddonFileManager().generateFile(CONFIG_FILE);
         this.configFile = addon.getAddonFileManager().getFile(CONFIG_FILE);
         loadSettings(true);
@@ -289,6 +293,18 @@ final class OneHitKillManager implements Listener {
             return;
         }
         event.setCancelled(true);
+        if (target instanceof Player victim && qedGuard != null
+                && qedGuard.tryProtect(victim, "ONE_HIT_KILL", victim.getHealth())) {
+            // LaoWu's finisher spent its charge, and Q.E.D.'s ward spent its
+            // own: the two single-use effects trade a draw instead of a kill.
+            try {
+                attacker.sendActionBar(Component.text("必杀被「证毕 · 不灭论证」抵消了")
+                        .color(NamedTextColor.RED));
+            } catch (Throwable ignored) {
+                // Optional attacker feedback must not undo the protected target.
+            }
+            return;
+        }
         executeVanillaGenericKill(attacker, target);
         playStrikeEffects(target);
     }

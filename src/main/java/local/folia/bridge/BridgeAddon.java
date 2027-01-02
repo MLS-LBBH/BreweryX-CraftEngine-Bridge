@@ -7,14 +7,15 @@ import com.dre.brewery.recipe.PluginItem;
 /**
  * Local BreweryX addon which adds three ingredient matchers, an optional,
  * configurable cauldron clock, an optional half-year aging display, gunpowder
- * unsealing, and an optional timed single-use melee finisher:
+ * unsealing, an optional timed single-use melee finisher, optional event brew
+ * hit effects, and Q.E.D. guard/reward helpers:
  *   craftengine:<item-id>[|<item-id>...] - one of the listed CraftEngine items
- *   mcpotion:<variant>     - a real poison potion, independent of its display name
+ *   mcpotion:<variant>     - real poison or strength potions, independent of display name
  *   playerhead:<name-or-uuid>[|<...>] - a player head owned by that player
  */
 @AddonInfo(
         name = "BreweryX-CraftEngine-Bridge",
-        version = "1.6.3",
+        version = "1.6.8",
         author = "Local",
         description = "Match CraftEngine items, potion effects and specific player heads in BreweryX recipes"
 )
@@ -26,6 +27,8 @@ public final class BridgeAddon extends BreweryAddon {
     private AgingDisplay agingDisplay;
     private GunpowderUnsealing gunpowderUnsealing;
     private OneHitKillManager oneHitKill;
+    private MaceSmashManager maceSmash;
+    private QedGuardManager qedGuard;
 
     @Override
     public void onAddonPreEnable() {
@@ -41,18 +44,26 @@ public final class BridgeAddon extends BreweryAddon {
                 + (BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF ? " (one-hit-kill locked off)" : ""));
         gunpowderUnsealing = new GunpowderUnsealing(this);
         registerListener(gunpowderUnsealing);
-        oneHitKill = new OneHitKillManager(this);
+        qedGuard = new QedGuardManager(this);
+        oneHitKill = new OneHitKillManager(this, qedGuard);
+        maceSmash = new MaceSmashManager(this);
         if (!BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF) {
             registerListener(oneHitKill);
         }
+        registerListener(maceSmash);
+        registerListener(qedGuard);
         registerCommand("onehitkill", new OneHitKillCommand(oneHitKill));
-        registerCommand("bridgecheck", new BridgeCheckCommand(gunpowderUnsealing, oneHitKill));
+        registerCommand("macesmash", new MaceSmashCommand(maceSmash));
+        registerCommand("qedguard", new QedGuardCommand(qedGuard));
+        registerCommand("bridgecheck", new BridgeCheckCommand(
+                gunpowderUnsealing, oneHitKill, qedGuard, maceSmash));
+        registerCommand("qedreward", new QedRewardCommand());
         cauldronClock = new CauldronClock(this);
         registerListener(cauldronClock);
         agingDisplay = new AgingDisplay(this);
         registerListener(agingDisplay);
         getAddonLogger().info("Ingredient matchers ready: craftengine:<id>[|<id>...], "
-                + "mcpotion:<poison variant>, playerhead:<player|uuid>[|<player|uuid>...]");
+                + "mcpotion:<poison|strength variant>, playerhead:<player|uuid>[|<player|uuid>...]");
     }
 
     @Override
@@ -68,6 +79,12 @@ public final class BridgeAddon extends BreweryAddon {
         }
         if (oneHitKill != null) {
             oneHitKill.reloadSettings();
+        }
+        if (maceSmash != null) {
+            maceSmash.reloadSettings();
+        }
+        if (qedGuard != null) {
+            qedGuard.clearAll();
         }
         getAddonLogger().info("Ingredient matchers active after BreweryX reload.");
     }
@@ -85,6 +102,12 @@ public final class BridgeAddon extends BreweryAddon {
         }
         if (oneHitKill != null) {
             oneHitKill.shutdown();
+        }
+        if (maceSmash != null) {
+            maceSmash.shutdown();
+        }
+        if (qedGuard != null) {
+            qedGuard.shutdown();
         }
         PluginItem.unRegisterForConfig(CRAFTENGINE_ID);
         PluginItem.unRegisterForConfig(POTION_ID);

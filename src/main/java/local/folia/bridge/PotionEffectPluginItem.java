@@ -15,17 +15,28 @@ import java.util.Set;
 /**
  * Matches real potion data instead of the item's custom display name.
  *
- * mcpotion:poison             poison effect, any potency and any of the three forms
- * mcpotion:poison_potion      drinkable bottle only
- * mcpotion:splash_poison      splash bottle only
- * mcpotion:lingering_poison   lingering bottle only
- * mcpotion:long_poison        base type LONG_POISON only
- * mcpotion:strong_poison      base type STRONG_POISON only
+ * mcpotion:poison              poison effect, any potency and any of the three forms
+ * mcpotion:poison_potion       drinkable bottle only
+ * mcpotion:splash_poison       splash bottle only
+ * mcpotion:lingering_poison    lingering bottle only
+ * mcpotion:long_poison         base type LONG_POISON only
+ * mcpotion:strong_poison       base type STRONG_POISON only
+ * mcpotion:strength            Strength effect, any potency and any form
+ * mcpotion:strength_potion     drinkable bottle only
+ * mcpotion:splash_strength     splash bottle only
+ * mcpotion:lingering_strength  lingering bottle only
+ * mcpotion:long_strength       base type LONG_STRENGTH only
+ * mcpotion:strong_strength     base type STRONG_STRENGTH only (Strength II)
+ *
+ * The matcher always reads the real base potion type / custom effects, never
+ * the display name.
  */
 final class PotionEffectPluginItem extends PluginItem {
     private static final Set<String> VALID_IDS = Set.of(
             "poison", "poison_potion", "splash_poison", "lingering_poison",
-            "long_poison", "strong_poison"
+            "long_poison", "strong_poison",
+            "strength", "strength_potion", "splash_strength", "lingering_strength",
+            "long_strength", "strong_strength"
     );
 
     @Override
@@ -41,33 +52,53 @@ final class PotionEffectPluginItem extends PluginItem {
             return false;
         }
 
+        String wanted = wantedId.toLowerCase(Locale.ROOT);
+        if (!VALID_IDS.contains(wanted)) {
+            return false;
+        }
         PotionType base = meta.hasBasePotionType() ? meta.getBasePotionType() : null;
-        boolean poisonBase = base == PotionType.POISON
-                || base == PotionType.LONG_POISON
-                || base == PotionType.STRONG_POISON;
-        boolean poisonEffect = false;
-        if (!poisonBase) {
+        boolean poisonFamily = belongsTo(wanted, "poison");
+        PotionEffectType wantedEffect = poisonFamily ? PotionEffectType.POISON : PotionEffectType.STRENGTH;
+        PotionType familyBase;
+        PotionType longBase;
+        PotionType strongBase;
+        if (poisonFamily) {
+            familyBase = PotionType.POISON;
+            longBase = PotionType.LONG_POISON;
+            strongBase = PotionType.STRONG_POISON;
+        } else {
+            familyBase = PotionType.STRENGTH;
+            longBase = PotionType.LONG_STRENGTH;
+            strongBase = PotionType.STRONG_STRENGTH;
+        }
+        boolean hasBase = base == familyBase || base == longBase || base == strongBase;
+        boolean hasCustomEffect = false;
+        if (!hasBase) {
             for (PotionEffect effect : meta.getCustomEffects()) {
-                if (effect.getType().equals(PotionEffectType.POISON)) {
-                    poisonEffect = true;
+                if (effect.getType().equals(wantedEffect)) {
+                    hasCustomEffect = true;
                     break;
                 }
             }
         }
-        if (!poisonBase && !poisonEffect) {
+        if (!hasBase && !hasCustomEffect) {
             return false;
         }
 
         Material form = item.getType();
-        return switch (wantedId.toLowerCase(Locale.ROOT)) {
-            case "poison" -> true;
-            case "poison_potion" -> form == Material.POTION;
-            case "splash_poison" -> form == Material.SPLASH_POTION;
-            case "lingering_poison" -> form == Material.LINGERING_POTION;
-            case "long_poison" -> base == PotionType.LONG_POISON;
-            case "strong_poison" -> base == PotionType.STRONG_POISON;
+        return switch (wanted) {
+            case "poison", "strength" -> true;
+            case "poison_potion", "strength_potion" -> form == Material.POTION;
+            case "splash_poison", "splash_strength" -> form == Material.SPLASH_POTION;
+            case "lingering_poison", "lingering_strength" -> form == Material.LINGERING_POTION;
+            case "long_poison", "long_strength" -> base == longBase;
+            case "strong_poison", "strong_strength" -> base == strongBase;
             default -> false;
         };
+    }
+
+    private static boolean belongsTo(String id, String family) {
+        return id.equals(family) || id.startsWith(family + "_") || id.endsWith("_" + family);
     }
 
     @Override

@@ -1,5 +1,109 @@
 # Changelog
 
+## v1.6.8 — 2027-01-02
+
+### Added — opt-in event/easter-egg brew hit effect
+
+- Added `MaceSmashManager` and `/brewery macesmash <player> <seconds>` (permission `bridge.macesmash`, console allowed). On first enable the add-on generates `plugins/BreweryX/addons/BridgeAddon/macesmash.yml`; the shipped template is disabled and contains no recipe IDs. BreweryX recipe IDs are opted in by server configuration. The feature does not require holding a mace, does not replace BreweryX or its core, and is not vanilla mace code.
+- Positive recipe window values clamp to 1–120 seconds. A grant takes the later absolute expiry and never stacks charges or resets an existing attack cooldown. A valid strike spends only the cooldown. Cooldown defaults to 2000 ms; zero or negative restores that default, and other values clamp to 250–30000 ms. Expiry, death, quit, reload, and addon shutdown clear the window and cooldown.
+- The extra damage is `clamp(base-bonus + min(max-fall-bonus, fall-bonus-per-block * fall distance), 0, 40)`, with non-finite settings treated as zero and each setting clamped to 0–40. Defaults are base 6, fall bonus 2 per block, and fall contribution cap 18. The manager handles ordinary player `ENTITY_ATTACK` events at `HIGH`, ignores already-cancelled events, excludes invalid targets, and calls `event.setDamage(original + bonus)`. Normal armor, enchantment, resistance, absorption, and protection-plugin handling remain in effect; it never calls `setHealth` or `generic_kill`. Other living mobs are not limited by a whitelist, so availability of the event drink is the server's control.
+- Accepted strikes play the heavy or normal mace-smash ground sound according to fall distance, plus a best-effort burst of crit particles and a gust. Cosmetic failures cannot roll back damage or cooldown. When both combatants are players, the victim is a valid target, and the victim's world has PVP disabled, a separate `LOWEST` observer leaves damage untouched, consumes the ready attack cooldown, plays only the mace sound, sends the purple action bar `五号化合物 · PVP已关闭：仅播放重锤音效`, and logs a `sound-only` line. Non-player targets remain eligible for the normal damage path.
+- The PVP-disabled branch only observes and reports; it does not cancel damage and does not by itself guarantee that another plugin exposes a victim as a PVP target. Server owners should test permissions, world PVP flags, and other protection plugins before relying on it in a two-player fight.
+- The recipe matcher now supports `mcpotion:strength` for real strength potions, including renamed potions and base/splash/lingering form variants. This only matches real potion data; it does not create a drink.
+- Startup diagnostics now advertise the `mcpotion:strength` and `macesmash` additions. Existing installations keep their existing `onehitkill.yml` and recipe data. The new `macesmash.yml` template is disabled by default.
+
+### Validation and distribution
+
+- Deterministic self-checks increased from 94 to 105: six event-buff checks cover duration clamping, cooldown defaults and bounds, capped bonus arithmetic, expiry and cooldown boundaries, and empty state; five strength-matcher checks cover real Strength II, a renamed lookalike, the exact strong variant, a splash LONG potion, and custom strength data.
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.8 loaded as the sole bridge JAR; `/brewery bridgecheck` reported **105 passed, 0 failed**. These checks validate pure timer, cap, boundary, and matcher logic; they do not simulate a player drinking or striking.
+- Live event configuration on the local server enables `macesmash.yml`, binds BreweryX recipe `compound5` to 30 seconds, and was exercised with a `+++` activity drink against a real iron golem. Applied-hit logs include a 6.00 bonus at zero fall distance, 8.03 at 1.02 blocks, and 6.36, 7.33, 8.46, 12.24, and 6.93 on earlier strikes. Successful hits were at least two seconds apart under the default cooldown, and strikes after the window expired logged no bonus. A spawned test golem with NoAI, no invulnerability flag, Resistance IV, and Regeneration V accepted hits and remained available for repeated testing. The PVP-disabled sound-only branch was code-reviewed and covered by deterministic boundaries, not live-tested with two players.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar`, 89,988 bytes, SHA-256 `6bfa35c43db4557d30c5c254659e3a98c3f26705edce7c16e857627daecba44f`, class major 69. The build script targets v1.6.8. Existing configurations and worlds should be backed up before upgrading.
+- No Folia 26.2 companion was built for v1.6.8; the latest 26.2 companion remains v1.6.4, compile-validated only. No v1.6.8 Potato-edition build was produced. The previous v1.6.7 Potato build remains private to the Potato server and is not attached to this or any public GitHub Release.
+- Updated README in English and Simplified Chinese with the event-buff configuration, behavior, safety boundaries, command, matcher addition, 105-check diagnostics, artifact names, and private Potato-edition separation.
+
+## v1.6.7 — 2027-01-02
+
+### Added — live Q.E.D. guard action-bar countdown
+
+- An active Q.E.D. guard now keeps a player-bound repeating task that refreshes the gold action bar once per second with `证毕 · 不灭论证已就绪（剩余 N 秒）`. The displayed seconds are calculated from the real remaining wall-clock milliseconds and rounded up, rather than counting ticks or restarting a fixed visible timer.
+- The countdown and the guard share the same per-player expiry. Re-granting extends that expiry and reuses the existing countdown task, so repeated grants never stack or accelerate the displayed countdown. The task removes itself on use, expiry, death, quit, addon shutdown, reload, or a state clear. A failed cosmetic message never changes guard state or protection.
+- The grant sound and the triggered action bar/cosmetics are unchanged. The built-in fallback durations remain 3, 6, and 10 seconds when a recipe omits a duration; the local recipe's explicit values are 5 seconds for `+`, 10 seconds for `++`, and 30 seconds for `+++`.
+- Added one deterministic self-check for countdown rounding and expiry (`1000 ms → 1`, `1001 ms → 2`, partial seconds rounded up, and zero at/after expiry), bringing the standard self-check total to 94.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.7 loaded as the sole bridge JAR; `/brewery bridgecheck` reported **94 passed, 0 failed**. The new check validates countdown arithmetic; it does not inspect the client's rendered action bar, so visual rendering should still be confirmed in game.
+- With player MLS_LBBH online, an actual `+++` Q.E.D. drink at 01:24:18 invoked `qedguard` for 30 seconds, and the existing reward helper handled the same completion without issuing a duplicate certificate. The updated recipe had already invoked the 30-second guard tier in live play.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.7-folia26.3.jar`, 76,798 bytes, SHA-256 `2f4997bcd805eb09c0ad99ce3ab288d2d8a3db74c632ecc68b3a5bafdb15e9f1`, class major 69. Deployed on the local server with a clean restart.
+- A v1.6.7 build for the Potato server's custom core was compiled privately with one-hit-kill hard-locked, and is supplied only to that server. It was not runtime-tested on the Potato core and must not be attached to a public GitHub Release.
+- Updated README in English and Simplified Chinese, including the live countdown behavior, self-check totals, private Potato build note, and the explicit recipe-versus-default `qedguard` durations.
+
+## v1.6.6 — 2027-01-02
+
+### Added — Q.E.D. guard skill「不灭论证」
+
+- Added `/brewery qedguard <player> <seconds>` (alias `breweryx qedguard ...`, permission `bridge.qedguard`, console allowed). It prepares one timed defensive charge for an online player; it needs no configuration file.
+- Durations clamp to 1–60 seconds. Re-granting merges with `Math.max` on the expiry: it extends a window but never stacks charges or shortens a longer existing window.
+- While active, the first otherwise-lethal ordinary damage (priority `HIGHEST`, cancelled events ignored, `finalDamage >= health`) is cancelled, fire ticks are cleared, health is restored to the current `MAX_HEALTH` attribute, and the charge is consumed atomically. Void, world-border, and direct `KILL` damage bypass this ordinary damage listener.
+- Grant cue: delayed gold action bar `证毕 · 不灭论证已就绪（剩余 N 秒）` and beacon-activate sound. Trigger cue: totem and end-rod particles, totem and beacon sounds, and action bar `证毕 · 此身即证明`. Cosmetics are best-effort and cannot undo the cancellation or heal.
+- Added a bridge-only LaoWu interaction in the standard edition: before the bridge's one-hit-kill applies `generic_kill`, it checks the victim's Q.E.D. guard. When the guard is active, the attacker's charge and defender's guard are both consumed and the victim survives at full health. The attacker receives `必杀被「证毕 · 不灭论证」抵消了`. This does not intercept a custom core's native kill path.
+- Guard state is cleared on use, expiry, death, quit, addon shutdown, or `/brewery reload`. The Q.E.D. recipe now invokes `qedguard` for 3 seconds at `+`, 6 seconds at `++`, and 10 seconds at `+++`.
+- Added five side-effect-free self-checks for duration clamping, default 3/6/10 tiers, fatal-damage boundary, expiry boundary, and empty state.
+
+### Changed — Q.E.D. recipe uses effective buff-level caps
+
+- Updated the live `recipes.yml` Q.E.D. effect levels only where higher levels add no gameplay effect: Regeneration VIII–X → VI (every-tick healing already reached), Resistance VI–VII → V (full reduction), Fire Resistance IV–V → I (immunity already complete), and Conduit Power IV–V → I (no extra benefit). Speed, Haste, Strength, Absorption, Health Boost, Saturation, Night Vision, and Dolphin's Grace retain their existing ranges.
+- The recipe already granted resistance/regeneration values above the effective caps from the previous balance change; those over-cap values are now removed.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.6 loaded as the sole bridge JAR; `/brewery bridgecheck` reported **93 passed, 0 failed** (88 existing checks plus 5 new guard checks). Console smoke tests confirmed the qedguard usage message and offline-player rejection.
+- With player MLS_LBBH online, the deployed Q.E.D. recipe's `+++` completion invoked the new command twice (00:19:30 and 00:20:03) and the log recorded a 10-second `/brewery qedguard` grant both times. The existing Q.E.D. reward helper still handled the same completions correctly (`first_time=false, paper_given=false`).
+- The deterministic checks validate pure rules; the actual lethal-hit trigger, atomic consumption, heal, and LaoWu trade require live combat and were not simulated by the self-check. Verify those interactions on staging with backups before production reliance.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.6-folia26.3.jar`, 75,524 bytes, SHA-256 `effbcb4da7b1b9183687544f82ec94ef90700bc7eeb18202a1a449f140b66256`, class major 69. Deployed on the local server with a clean restart.
+- The public v1.6.6 distribution contains only the standard Folia 26.3 build; no Folia 26.2 v1.6.6 build was produced. A separate Potato-edition v1.6.6 build exists for the Potato server's custom core only, is supplied privately, and is not attached to this GitHub Release. It is compile-validated only.
+- Updated README (English and Simplified Chinese).
+
+## v1.6.5 — 2027-01-01
+
+### Added — Q.E.D. reward helper
+
+- Added `/brewery qedreward <player>` for BreweryX `servercommands`, such as the Q.E.D. recipe's existing `+++ breweryx qedreward %player_name%` line. On the first successful call it adds the online player to the gold-prefixed `[解出者] ` team `solvers`, records the persistent scoreboard tag `qed_solver`, and gives one gold, bold, glinting paper certificate named `Q.E.D.` with the purple italic lore `答案不是终点，提问才是。`. If the inventory is full, the certificate drops naturally at the player's location.
+- A first-time grant moves the player out of any other scoreboard team before joining `solvers`. Later calls ensure the team colour and prefix without giving another certificate or duplicating the tag. Existing Q.E.D. certificates in the inventory are counted but never reissued.
+- Added `/brewery qedreward status <player>` to report the player's team, persistent tag, and certificate count, and `/brewery qedreward reset <player>` to remove the `solvers` membership, `qed_solver` tag, and matching certificates. The command is registered as `qedreward` with permission node `bridge.qedreward`; it works from the console and can be invoked by BreweryX recipe commands.
+- **Folia compatibility:** Folia 26.3 rejects `Scoreboard.registerNewTeam(...)` with `UnsupportedOperationException`. The bridge therefore creates `solvers` through the server scoreboard's `addPlayerTeam` method and then uses the ordinary Bukkit `Team` wrapper for colour, prefix, and membership. If team creation fails, the error is logged and no partial reward is issued.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.5 loaded as the sole bridge JAR; `/brewery bridgecheck` reported **88 passed, 0 failed**.
+- In-game validation with an online player:
+  - Q.E.D. `+` (quality 1) and `++` (quality 4) did not grant the reward; only the recipe's `+++` command triggers it.
+  - The first `+++` completion (quality 8) logged `first_time=true, paper_given=true` and changed status from `team=none, tag=false, certificates=0` to `team=solvers, tag=true, certificates=1`.
+  - A second `+++` completion (quality 10) logged `first_time=false, paper_given=false` and kept the certificate count at 1.
+  - A reset removed the team membership, tag, and one certificate; the final status returned to `team=none, tag=false, certificates=0`.
+- An earlier pre-release build of this change failed on first grant with `UnsupportedOperationException` from `CraftScoreboard.registerNewTeam`. The final JAR contains the server-handle team creation described above and is the build used for the successful validation above.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.5-folia26.3.jar`, 67,280 bytes, SHA-256 `d0c775c333450e266ca1ce11d005aa72dd3ca89b9ec9479e844471c60059bd51`, class major 69. Runtime-tested and deployed on the local server.
+- v1.6.5 distribution in this change is the standard Folia 26.3 build only. No Folia 26.2 or Potato-edition v1.6.5 artifact was built or tested.
+- Updated README (English and Simplified Chinese).
+
+## v1.6.4 — 2027-01-01
+
+### Changed — gunpowder stays untouched in the brewing stand
+
+- Gunpowder unsealing no longer consumes, clears, or returns the triggering stack. After a successful snapshot save, the complete original stack remains exactly where it was in the brewing stand's ingredient slot: nothing is deducted, nothing is added to the player's inventory, and nothing drops near the stand. This replaces the v1.6.3 reusable-catalyst return-to-inventory behaviour as well as the earlier single-use consumption.
+- The snapshot write and save check from v1.6.2 are unchanged. The bridge restores only eligible bottles and their snapshot data, resets the snapshot brew time, and calls `stand.update()` once. A failed save leaves bottles, brewing state, and the ingredient stack untouched.
+- The `consume-gunpowder` setting is no longer read. It has been removed from the supplied `unseal.yml` template; extra keys left in existing installations are ignored, so every installation uses the same untouched-stack behaviour. `send-messages: false` and the other unseal settings are unchanged. The success log field is now `gunpowder-retained=<count>`.
+- Leaving the gunpowder in place does not start ordinary brewing: BreweryX 3.7.1's brewing-stand distiller checks only for glowstone dust in the ingredient slot, and its gunpowder recipe entries are cauldron ingredients rather than stand distillation inputs.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard v1.6.4 loaded with the default silent configuration. `/brewery bridgecheck` reported **88 passed, 0 failed**, including the updated gunpowder-retention policy check. The real-block `/brewery bridgecheck live-unseal` reported **10 passed, 0 failed**, logged `Gunpowder unseal: full=1, partial=0, failed=0, gunpowder-retained=3`, and cleaned up with `block=AIR, nearbyItems=0`. The probe verified that the actual block's ingredient slot still contained all three GUNPOWDER and that no gunpowder was dropped.
+- A player was online during the live run and the server log recorded four player-triggered successful unseals, each with `gunpowder-retained=64`. The automated probe does not simulate a player clicking the GUI; those live interactions supplement the automated checks.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.3.jar`, 61,854 bytes, SHA-256 `43a4241322579cdbeaa6236f4015678251600735c17a6903e13c42890c72d162`, class major 69. Runtime-tested as described above and deployed as the sole bridge JAR on the local server.
+- Standard Folia 26.2 JAR: `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`, 61,849 bytes, SHA-256 `d1555b016e581d4c9e97864067b1fc802edae8b26543c4045c1ea230307ec2f2`, class major 65. Compiled against Folia 26.2 build 7; compile-validated only.
+- Potato Folia 26.3 JAR: a dedicated build (class major 69) for the Potato server's custom core. Compiled only; not runtime-tested on Paper or the Potato custom core. It is supplied to the Potato server separately and is not attached to this GitHub Release.
+- Updated README (English and Simplified Chinese), default `unseal.yml` comments, and release notes.
+
 ## v1.6.3 — 2027-01-01
 
 ### Changed — reusable gunpowder and silent unsealing

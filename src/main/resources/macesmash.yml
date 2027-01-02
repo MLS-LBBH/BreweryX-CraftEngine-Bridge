@@ -1,0 +1,27 @@
+# BreweryX-CraftEngine-Bridge — opt-in event/easter-egg mace-smash buff
+# 活动/彩蛋酒命中特效：饮用配置的配方后，在短时窗口内让普通近战附带重锤震荡。
+# 这是独立于普通酒投稿的受控战斗状态，不是 BreweryX 原版机制。
+# 仅使用 Bukkit/BreweryX 公开事件；不修改或替换 BreweryX 核心。
+
+# false = 不自动授予，/brewery macesmash 也会拒绝。启用前请先阅读说明。
+enabled: false
+
+# 同一玩家两次重锤震荡之间至少间隔的毫秒数（250-30000；0 恢复默认 2000）。
+cooldown-millis: 2000
+
+# 命中时附加到原始攻击事件的基础伤害。
+base-bonus: 6.0
+# 每格下落距离增加的伤害。
+fall-bonus-per-block: 2.0
+# 下落部分最多增加多少伤害；基础伤害 + 此上限不得超过 40。
+max-fall-bonus: 18.0
+
+# Recipe IDs under BreweryX's recipes.yml (not display names) -> window seconds.
+# Values are clamped to 1..120. Re-drinking only extends the expiry; it never
+# stacks charges or resets an active attack cooldown.
+recipes: {}
+
+# 玩家在关闭 PVP 的世界攻击其他玩家时：只播放重锤音效并进入冷却，
+# 不修改任何伤害。普通命中仍由原伤害事件、盔甲、附魔、抗性与保护插件处理。
+# 管理员测试命令：/brewery macesmash <玩家> <秒数>（权限 bridge.macesmash）。
+# 状态在过期、死亡、退出、重载或关闭扩展时清除。

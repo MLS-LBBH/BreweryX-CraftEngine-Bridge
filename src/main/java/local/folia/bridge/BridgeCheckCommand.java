@@ -42,10 +42,15 @@ final class BridgeCheckCommand implements AddonCommand {
     private CommandSender output;
     private final GunpowderUnsealing unsealing;
     private final OneHitKillManager oneHitKill;
+    private final QedGuardManager qedGuard;
+    private final MaceSmashManager maceSmash;
 
-    BridgeCheckCommand(GunpowderUnsealing unsealing, OneHitKillManager oneHitKill) {
+    BridgeCheckCommand(GunpowderUnsealing unsealing, OneHitKillManager oneHitKill,
+                       QedGuardManager qedGuard, MaceSmashManager maceSmash) {
         this.unsealing = unsealing;
         this.oneHitKill = oneHitKill;
+        this.qedGuard = qedGuard;
+        this.maceSmash = maceSmash;
     }
 
     @Override
@@ -102,6 +107,8 @@ final class BridgeCheckCommand implements AddonCommand {
 
         checkGunpowderUnsealing();
         checkOneHitKill();
+        checkQedGuard();
+        checkMaceSmash();
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
@@ -127,6 +134,8 @@ final class BridgeCheckCommand implements AddonCommand {
         RecipeItem lingeringOnly = PluginItem.fromConfig("mcpotion", "lingering_poison");
         RecipeItem longOnly = PluginItem.fromConfig("mcpotion", "long_poison");
         RecipeItem strongOnly = PluginItem.fromConfig("mcpotion", "strong_poison");
+        RecipeItem genericStrength = PluginItem.fromConfig("mcpotion", "strength");
+        RecipeItem strongStrengthOnly = PluginItem.fromConfig("mcpotion", "strong_strength");
         RecipeItem legacyCookeryTomato = PluginItem.fromConfig("craftengine", LEGACY_COOKERY_TOMATO);
         RecipeItem farmerTomatoOnly = PluginItem.fromConfig("craftengine", FARMERSDELIGHT_TOMATO);
         RecipeItem bothTomatoes = PluginItem.fromConfig("craftengine",
@@ -135,6 +144,7 @@ final class BridgeCheckCommand implements AddonCommand {
         if (tomatoFromRecipe != null && cabbageFromRecipe != null
                 && cauldronTomato != null && cauldronCabbage != null
                 && legacyCookeryTomato != null && genericPoison != null
+                && genericStrength != null && strongStrengthOnly != null
                 && potionFromRecipe != null && cauldronPotion != null
                 && farmerTomatoOnly != null && bothTomatoes != null) {
             // Regression for v1.1.0: real CraftEngine items put the id at the root of
@@ -214,6 +224,24 @@ final class BridgeCheckCommand implements AddonCommand {
             customMeta.addCustomEffect(new PotionEffect(PotionEffectType.POISON, 100, 0), true);
             customEffect.setItemMeta(customMeta);
             expect("自定义效果含 POISON 的药水也匹配通用 poison", genericPoison.matches(customEffect), true);
+
+            // Event recipe uses the real Strength II potion as an ingredient.
+            // A renamed Healing potion or normal Strength I must never satisfy it.
+            expect("力量药水：通用 strength 识别真实力量II，不看显示名",
+                    genericStrength.matches(potion(Material.POTION, PotionType.STRONG_STRENGTH, "随便改名")), true);
+            expect("力量药水：仅改名成力量II的治疗药水不匹配",
+                    genericStrength.matches(potion(Material.POTION, PotionType.HEALING, "力量II")), false);
+            expect("力量药水：strong_strength 只接受增强版 STRONG_STRENGTH",
+                    strongStrengthOnly.matches(potion(Material.POTION, PotionType.STRONG_STRENGTH, null))
+                            && !strongStrengthOnly.matches(potion(Material.POTION, PotionType.STRENGTH, null)), true);
+            expect("力量药水：通用 strength 也识别喷溅型延长力量药水",
+                    genericStrength.matches(potion(Material.SPLASH_POTION, PotionType.LONG_STRENGTH, null)), true);
+            ItemStack customStrength = new ItemStack(Material.POTION);
+            PotionMeta customStrengthMeta = (PotionMeta) customStrength.getItemMeta();
+            customStrengthMeta.addCustomEffect(new PotionEffect(PotionEffectType.STRENGTH, 100, 0), true);
+            customStrength.setItemMeta(customStrengthMeta);
+            expect("力量药水：自定义效果含 STRENGTH 的药水匹配通用 strength",
+                    genericStrength.matches(customStrength), true);
         }
 
         PluginItem anyDragonFruit = PluginItem.fromConfig("craftengine", ANY_DRAGON_FRUIT);
@@ -372,11 +400,12 @@ final class BridgeCheckCommand implements AddonCommand {
             GunpowderUnsealing.RestoreResult notSealed = unsealing.restore(ordinaryUnsealed);
             expect("解封：普通未密封酒不触发恢复", notSealed.outcome() == GunpowderUnsealing.Outcome.FAILED, true);
             expect("解封残留：失败时不产生替代物品", notSealed.item() == null, true);
-            expect("解封：默认返还整组火药（不消耗），旧单次模式仅扣 1 个",
-                    GunpowderUnsealing.gunpowderToReturn(3, false) == 3
-                            && GunpowderUnsealing.gunpowderToReturn(1, false) == 1
-                            && GunpowderUnsealing.gunpowderToReturn(3, true) == 2
-                            && GunpowderUnsealing.gunpowderToReturn(1, true) == 0, true);
+            expect("解封：成功后整组火药原样留在酿造台，不消耗、不返还也不掉落",
+                    GunpowderUnsealing.gunpowderRetained(64) == 64
+                            && GunpowderUnsealing.gunpowderRetained(3) == 3
+                            && GunpowderUnsealing.gunpowderRetained(1) == 1
+                            && GunpowderUnsealing.gunpowderRetained(0) == 0
+                            && GunpowderUnsealing.gunpowderRetained(-2) == 0, true);
         } catch (Throwable t) {
             expect("解封：内存自检异常: " + t.getClass().getSimpleName() + ": " + t.getMessage(), true, false);
         }
@@ -430,6 +459,84 @@ final class BridgeCheckCommand implements AddonCommand {
                     + "，已载入配方数=" + oneHitKill.configuredRecipeCount()
                     + "；这些配置只影响实际饮酒，不会修改酿造配方。");
         }
+    }
+
+    /**
+     * Side-effect-free checks for the Q.E.D. guard state rules. No player is
+     * granted a real guard and no damage or inventory data is touched.
+     */
+    private void checkQedGuard() {
+        expect("证毕守护：1～60秒时长范围会钳制输入",
+                QedGuardManager.clampSeconds(-5) == 1
+                        && QedGuardManager.clampSeconds(0) == 1
+                        && QedGuardManager.clampSeconds(6) == 6
+                        && QedGuardManager.clampSeconds(61) == 60, true);
+        expect("证毕守护：Q.E.D.默认档位为3/6/10秒",
+                OneHitKillManager.selectDuration(QedGuardManager.DEFAULT_QED_DURATIONS, 0) == 3
+                        && OneHitKillManager.selectDuration(QedGuardManager.DEFAULT_QED_DURATIONS, 5) == 6
+                        && OneHitKillManager.selectDuration(QedGuardManager.DEFAULT_QED_DURATIONS, 10) == 10, true);
+        expect("证毕守护：致死判定含等于生命值的边界",
+                QedGuardManager.isFatal(7.0D, 7.0D)
+                        && QedGuardManager.isFatal(8.0D, 7.0D)
+                        && !QedGuardManager.isFatal(6.99D, 7.0D)
+                        && !QedGuardManager.isFatal(1.0D, 0.0D), true);
+        expect("证毕守护：到期边界后立即失效（等于到期时刻仍有效）",
+                !QedGuardManager.expired(1000L, 1000L)
+                        && QedGuardManager.expired(1000L, 1001L), true);
+        expect("证毕守护：动作栏倒计时按真实剩余毫秒向上取整，并在到期后归零",
+                QedGuardManager.remainingSeconds(1000L, 0L) == 1
+                        && QedGuardManager.remainingSeconds(1001L, 0L) == 2
+                        && QedGuardManager.remainingSeconds(1300L, 500L) == 1
+                        && QedGuardManager.remainingSeconds(1000L, 1000L) == 0
+                        && QedGuardManager.remainingSeconds(1000L, 1001L) == 0, true);
+        expect("证毕守护：新管理器没有预置状态且空UUID不生效",
+                qedGuard.isEnabled() && qedGuard.activeCount() == 0 && !qedGuard.isActive(null), true);
+        output.sendMessage("[Bridge] Q.E.D. 守护「不灭论证」: "
+                + (qedGuard.isEnabled() ? "启用" : "关闭")
+                + "，命令=/brewery qedguard <玩家> <秒数>；单次抵消致命伤害并回满生命。");
+    }
+
+    /**
+     * Side-effect-free checks for the opt-in event mace buff. No player is
+     * granted the buff and no real combat event is fired here. Live combat is
+     * verified separately with two consenting players and a configured brew.
+     */
+    private void checkMaceSmash() {
+        expect("五号化合物：1～120秒时长范围会钳制输入",
+                MaceSmashManager.clampSeconds(-5) == 1
+                        && MaceSmashManager.clampSeconds(0) == 1
+                        && MaceSmashManager.clampSeconds(30) == 30
+                        && MaceSmashManager.clampSeconds(121) == 120, true);
+        expect("五号化合物：配置中的0关闭，正数限制在1～120秒",
+                MaceSmashManager.normalizeDuration(0) == 0
+                        && MaceSmashManager.normalizeDuration(-3) == 0
+                        && MaceSmashManager.normalizeDuration(300) == 120, true);
+        expect("五号化合物：冷却0恢复默认2秒，其余限制在250～30000毫秒",
+                MaceSmashManager.normalizeCooldownMillis(0L) == 2000L
+                        && MaceSmashManager.normalizeCooldownMillis(-1L) == 2000L
+                        && MaceSmashManager.normalizeCooldownMillis(100L) == 250L
+                        && MaceSmashManager.normalizeCooldownMillis(1500L) == 1500L
+                        && MaceSmashManager.normalizeCooldownMillis(30001L) == 30000L, true);
+        expect("五号化合物：重锤加成受基础值、下落距离和上限约束",
+                MaceSmashManager.smashBonus(6.0D, 2.0D, 18.0D, 0.0D) == 6.0D
+                        && MaceSmashManager.smashBonus(6.0D, 2.0D, 18.0D, 5.0D) == 16.0D
+                        && MaceSmashManager.smashBonus(6.0D, 2.0D, 18.0D, 20.0D) == 24.0D
+                        && MaceSmashManager.smashBonus(6.0D, 2.0D, 18.0D, -1.0D) == 6.0D
+                        && MaceSmashManager.smashBonus(6.0D, 2.0D, 18.0D, Double.NaN) == 6.0D
+                        && MaceSmashManager.smashBonus(60.0D, 99.0D, 99.0D, 100.0D) == 40.0D, true);
+        expect("五号化合物：到期与冷却边界均按绝对毫秒判断",
+                !MaceSmashManager.expired(1000L, 1000L)
+                        && MaceSmashManager.expired(1000L, 1001L)
+                        && !MaceSmashManager.cooldownReady(1000L, 999L)
+                        && MaceSmashManager.cooldownReady(1000L, 1000L)
+                        && MaceSmashManager.remainingSeconds(1001L, 0L) == 2
+                        && MaceSmashManager.remainingSeconds(1000L, 1000L) == 0, true);
+        expect("五号化合物：新管理器没有预置状态且空UUID不生效",
+                maceSmash.activeCount() == 0 && !maceSmash.isActive(null), true);
+        output.sendMessage("[Bridge] 活动酒命中特效「五号化合物·重锤震荡」: "
+                + (maceSmash.isEnabled() ? "启用" : "关闭")
+                + "，已载入配方数=" + maceSmash.configuredRecipeCount()
+                + "；仅改原伤害事件，PVP关闭时只播放音效。");
     }
 
     private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {
