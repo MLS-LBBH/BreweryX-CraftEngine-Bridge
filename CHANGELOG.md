@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.7.2 — 2027-01-02
+
+### Changed — vanilla Wind Burst impact sound for high falls
+
+- Corrected the high-fall mace-smash sound after clarifying that the intended reference was the vanilla Wind Burst enchantment impact. At fall distance **3 blocks or more**, the strike now keeps the normal heavy mace landing (`ITEM_MACE_SMASH_GROUND_HEAVY`, volume 1.0, pitch 1.0) and adds the vanilla Wind Burst sound `ENTITY_WIND_CHARGE_WIND_BURST` on the `BLOCKS` channel (volume 4.0, pitch 1.0). The previous slowed, louder heavy smash and the deep `ENTITY_GENERIC_BIG_FALL` thud were removed.
+- Fall distances above 1.5 blocks and below 3 blocks still use the heavy smash at volume 1.05, pitch 1.0; 1.5 blocks or less still uses the ordinary mace ground impact. Damage, cooldowns, quality-tier windows, particles, PVP rules and the #ffc857 messages are unchanged. The PVP-disabled sound-only path calls the same impact sound selector but changes no damage.
+- Added one deterministic bridge check for the high-fall boundary (-1, 1.5 and 2.999 blocks do not use Wind Burst; 3.0 and 10.0 blocks do) and the fixed volume/pitch constants. The default `bridgecheck` total is now **114**.
+- Raised the add-on build version and output name to **v1.7.2**. Only the standard Folia 26.3 JAR is built and published. No Folia 26.2 companion and no Potato edition was produced, uploaded, or attached to this release; the latest private Potato build remains v1.6.7.
+
+### Validation and local deployment
+
+- Built the standard Folia 26.3 JAR with JDK 25: **99,762 bytes**, SHA-256 `d251a2c26f167a0a70f9b8afa457288916e5798573649dea9b2914f19647beaa`, class major 69. Only javac deprecation notes were emitted.
+- Backed up the live v1.7.1 JAR, `macesmash.yml`, `recipes.yml`, and `tiered-effects.yml` to `D:\folia\backups\pre-windburst-20270102-172036\` before replacing the add-on. The live `macesmash.yml` tiers (60/120/180 seconds) were not changed.
+- Standard **v1.7.2** loaded on Folia 26.3 (`Done (26.890s)!`) at 17:21 with one configured event recipe. `/brewery bridgecheck` logged **114 passed, 0 failed**. Bytecode inspection confirms the high-fall branch calls `ENTITY_WIND_CHARGE_WIND_BURST` with the `BLOCKS` channel and no longer references `ENTITY_GENERIC_BIG_FALL`; actual client audio audibility should still be confirmed by a player landing a high-fall strike.
+
 ## v1.7.1 — 2027-01-02
 
 ### Added — quality-tier mace-smash windows

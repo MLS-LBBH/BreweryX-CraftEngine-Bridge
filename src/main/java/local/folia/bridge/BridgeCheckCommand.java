@@ -537,6 +537,15 @@ final class BridgeCheckCommand implements AddonCommand {
                         && MaceSmashManager.selectDuration(null, 8) == 0, true);
         expect("五号化合物：激活、倒计时与PVP关闭提示统一使用#ffc857",
                 MaceSmashManager.EVENT_COLOR.value() == 0xffc857, true);
+        expect("五号化合物：下落3格以上的落地音效使用原版风爆重锤音效",
+                !MaceSmashManager.usesWindBurstImpact(-1.0D)
+                        && !MaceSmashManager.usesWindBurstImpact(1.5D)
+                        && !MaceSmashManager.usesWindBurstImpact(2.999D)
+                        && MaceSmashManager.usesWindBurstImpact(3.0D)
+                        && MaceSmashManager.usesWindBurstImpact(10.0D)
+                        && MaceSmashManager.WIND_BURST_SOUND_VOLUME == 4.0F
+                        && MaceSmashManager.WIND_BURST_SOUND_PITCH == 1.0F
+                        && !MaceSmashManager.usesWindBurstImpact(Double.NaN), true);
         expect("五号化合物：冷却0恢复默认2秒，其余限制在250～30000毫秒",
                 MaceSmashManager.normalizeCooldownMillis(0L) == 2000L
                         && MaceSmashManager.normalizeCooldownMillis(-1L) == 2000L

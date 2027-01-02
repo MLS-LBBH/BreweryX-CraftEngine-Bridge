@@ -12,6 +12,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -58,6 +59,10 @@ final class MaceSmashManager implements Listener {
     static final double DEFAULT_FALL_BONUS_PER_BLOCK = 2.0D;
     static final double DEFAULT_MAX_FALL_BONUS = 18.0D;
     static final double MAX_TOTAL_BONUS = 40.0D;
+    /** High-fall hits reproduce the two impact layers of a vanilla Wind Burst smash. */
+    static final double WIND_BURST_IMPACT_MIN_FALL = 3.0D;
+    static final float WIND_BURST_SOUND_VOLUME = 4.0F;
+    static final float WIND_BURST_SOUND_PITCH = 1.0F;
     /** Shared colour for the activation, countdown, and PVP-disabled action bars. */
     static final TextColor EVENT_COLOR = TextColor.color(0xffc857);
 
@@ -541,11 +546,14 @@ final class MaceSmashManager implements Listener {
             if (loc == null || loc.getWorld() == null) {
                 return;
             }
-            if (fallDistance >= 3.0D) {
-                // High falls get a slower, louder heavy mace impact with a
-                // deep body-fall thud underneath for extra weight.
-                loc.getWorld().playSound(loc, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.25f, 0.78f);
-                loc.getWorld().playSound(loc, Sound.ENTITY_GENERIC_BIG_FALL, 1.0f, 0.62f);
+            if (usesWindBurstImpact(fallDistance)) {
+                // Mirror a vanilla Wind Burst mace landing: the normal heavy
+                // mace smash followed by the vanilla wind-charge burst sound.
+                // Do not add a slowed voice or a generic body-fall thud here.
+                World world = loc.getWorld();
+                world.playSound(loc, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.0f, 1.0f);
+                world.playSound(loc, Sound.ENTITY_WIND_CHARGE_WIND_BURST,
+                        SoundCategory.BLOCKS, WIND_BURST_SOUND_VOLUME, WIND_BURST_SOUND_PITCH);
             } else if (fallDistance > 1.5D) {
                 loc.getWorld().playSound(loc, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.05f, 1.0f);
             } else {
@@ -554,6 +562,15 @@ final class MaceSmashManager implements Listener {
         } catch (Throwable ignored) {
             // A cosmetic sound must never affect damage or the cooldown state.
         }
+    }
+
+    /**
+     * Whether a hit is high enough to use the Wind Burst impact sound layer.
+     * Kept as a side-effect-free predicate so the bridge self-check can cover
+     * the boundary without playing audio.
+     */
+    static boolean usesWindBurstImpact(double fallDistance) {
+        return fallDistance >= WIND_BURST_IMPACT_MIN_FALL;
     }
 
     @EventHandler
