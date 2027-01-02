@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.6.9 — 2027-01-02
+
+### Changed — longer event-buff window, live countdown, and heavier high-fall impact
+
+- Raised the configurable event-buff duration ceiling from 120 to **180 seconds** in `MaceSmashManager`, the `macesmash` command and its tab completion, the generated configuration template, and the deterministic clamp checks. The local live configuration now binds BreweryX recipe `compound5` to 180 seconds instead of 30 seconds.
+- An active event-buff window now keeps one player-bound repeating task and refreshes a gold bold action bar once per second with `五号化合物 · 重锤震荡已激活（剩余 N 秒）`, matching the Q.E.D. guard countdown style. Remaining seconds are derived from the real wall-clock deadline with `Math.ceil`, not by counting fixed ticks. Extending the window reuses the same task; expiry, death, quit, reload, and addon shutdown cancel it. The one-time purple activation message and beacon sound are unchanged.
+- Accepted strikes at a fall distance of 1.5 blocks or more keep the heavy `ITEM_MACE_SMASH_GROUND_HEAVY` impact. At **3 blocks or more**, the impact now uses that heavy smash at a slower, louder pitch (`volume 1.25`, `pitch 0.78`) layered with a deep `ENTITY_GENERIC_BIG_FALL` body thud (`volume 1.0`, `pitch 0.62`). Lower distances retain the normal or heavy ground sounds. PVP-disabled worlds still use only the sound path and never receive the damage bonus.
+- The local live recipe `compound5` now has `alcohol: -66` and lore stating that the window lasts three minutes. This is server configuration, not a JAR default: the bridge does not ship `compound5` or force negative alcohol values. BreweryX 3.7.1 parses the integer without a range check; its `alcohol > 0` predicate therefore classifies this value as non-alcoholic. The bridge's duration, damage, cooldown, and PVP rules are independent of the recipe's alcohol field.
+- Updated the event-buff self-check descriptions for the 180-second ceiling and countdown-rounding boundaries. The total remains **105** because these checks extend existing cases rather than adding a new category.
+
+### Validation and distribution
+
+- Local Folia 26.3 build 31 with BreweryX 3.7.1 and Java 25: standard **v1.6.9** loaded as the sole bridge JAR at 15:19:36; the mace-smash addon reported enabled with one configured recipe; Folia loaded successfully (`Done (29.460s)!`). `/brewery bridgecheck` completed with **105 passed, 0 failed**, including the changed 180-second boundary checks.
+- The v1.6.8 live results remain the reference for actual hit mechanics: 30-second windows, 2-second cooldown, logged bonuses from 6.00 through 12.24, and no bonus after expiry. v1.6.9's live configuration was loaded, but a real 180-second player session, the rendered per-second action bar, and the new layered high-fall sound have not yet been visually or audibly confirmed by a player. The deterministic checks do not simulate drinking, client rendering, or sound playback.
+- Standard Folia 26.3 JAR: `BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar`, 91,166 bytes, SHA-256 `8d4a57b21d2c016942d6b15a17e28503c7a0f68aec04f0cd4d5c4b9d5e89c408`, class major 69. Installed JAR hash matches the repository `dist` artifact. Existing configurations and worlds should be backed up before upgrading.
+- No Folia 26.2 companion was built for v1.6.9; the latest 26.2 companion remains v1.6.4, compile-validated only. No v1.6.9 Potato-edition build was produced or published. The v1.6.7 Potato build remains private to the Potato server and is not attached to any public GitHub Release.
+- Updated README in English and Simplified Chinese with the 180-second ceiling, live countdown behavior, three-tier impact sound, command ranges, validation scope, and standard-only distribution notes.
+
 ## v1.6.8 — 2027-01-02
 
 ### Added — opt-in event/easter-egg brew hit effect

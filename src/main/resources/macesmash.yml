@@ -17,7 +17,7 @@ fall-bonus-per-block: 2.0
 max-fall-bonus: 18.0
 
 # Recipe IDs under BreweryX's recipes.yml (not display names) -> window seconds.
-# Values are clamped to 1..120. Re-drinking only extends the expiry; it never
+# Values are clamped to 1..180. Re-drinking only extends the expiry; it never
 # stacks charges or resets an active attack cooldown.
 recipes: {}
 

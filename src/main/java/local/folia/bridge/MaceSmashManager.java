@@ -3,6 +3,7 @@ package local.folia.bridge;
 import com.dre.brewery.Brew;
 import com.dre.brewery.BreweryPlugin;
 import com.dre.brewery.api.events.brew.BrewDrinkEvent;
+import com.dre.brewery.depend.universalScheduler.scheduling.tasks.MyScheduledTask;
 import com.dre.brewery.recipe.BRecipe;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -49,7 +50,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class MaceSmashManager implements Listener {
     static final String CONFIG_FILE = "macesmash.yml";
     static final int MIN_SECONDS = 1;
-    static final int MAX_SECONDS = 120;
+    static final int MAX_SECONDS = 180;
     static final long DEFAULT_COOLDOWN_MILLIS = 2000L;
     static final long MIN_COOLDOWN_MILLIS = 250L;
     static final long MAX_COOLDOWN_MILLIS = 30000L;
@@ -62,6 +63,7 @@ final class MaceSmashManager implements Listener {
     private final File configFile;
     private final ConcurrentHashMap<UUID, Long> active = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> cooldownUntil = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, MyScheduledTask> countdownTasks = new ConcurrentHashMap<>();
     private volatile boolean enabled;
     private volatile boolean closed;
     private volatile Map<String, Integer> recipeDurations = Map.of();
@@ -211,6 +213,7 @@ final class MaceSmashManager implements Listener {
         long now = System.currentTimeMillis();
         long expiresAt = now + clamped * 1000L;
         long stored = active.merge(uuid, expiresAt, Math::max);
+        ensureCountdown(player, uuid);
         scheduleExpiryCleanup(uuid, stored, now);
         int shownSeconds = remainingSeconds(stored, now);
         try {
@@ -240,6 +243,93 @@ final class MaceSmashManager implements Listener {
         return (int) ((remaining + 999L) / 1000L);
     }
 
+    /**
+     * Mirrors the Q.E.D. guard's live countdown: one entity-bound display task
+     * per player, reusing that task when another drink merely extends the
+     * existing absolute expiry. Folia requires the packet work to run on the
+     * player's entity scheduler rather than a global region.
+     */
+    private void ensureCountdown(Player player, UUID uuid) {
+        if (closed || player == null || uuid == null) {
+            return;
+        }
+        countdownTasks.computeIfAbsent(uuid, id -> {
+            if (closed) {
+                return null;
+            }
+            try {
+                MyScheduledTask task = BreweryPlugin.getScheduler().runTaskTimer(
+                        player, () -> tickCountdown(player, id), 1L, 20L);
+                if (task == null) {
+                    addon.getAddonLogger().warning(
+                            "[Bridge] Mace-smash countdown scheduler returned no task for "
+                                    + player.getName());
+                }
+                return task;
+            } catch (Throwable failure) {
+                addon.getAddonLogger().warning("[Bridge] Mace-smash countdown could not be scheduled for "
+                        + player.getName() + ": " + failure.getMessage());
+                return null;
+            }
+        });
+    }
+
+    private void tickCountdown(Player player, UUID uuid) {
+        if (closed || player == null || uuid == null) {
+            if (uuid != null) {
+                stopCountdown(uuid);
+            }
+            return;
+        }
+        if (!player.isOnline()) {
+            active.remove(uuid);
+            cooldownUntil.remove(uuid);
+            stopCountdown(uuid);
+            return;
+        }
+        Long expiresAt = active.get(uuid);
+        if (expiresAt == null) {
+            stopCountdown(uuid);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (expired(expiresAt, now)) {
+            active.remove(uuid, expiresAt);
+            cooldownUntil.remove(uuid);
+            stopCountdown(uuid);
+            return;
+        }
+        // Same contract as the Q.E.D. countdown: expiry at now is still live;
+        // the next scheduled tick observes the expired state.
+        int seconds = Math.max(1, remainingSeconds(expiresAt, now));
+        try {
+            showCountdown(player, seconds);
+        } catch (Throwable ignored) {
+            // A failed action-bar packet never extends or consumes the buff.
+        }
+    }
+
+    private void stopCountdown(UUID uuid) {
+        if (uuid == null) {
+            return;
+        }
+        MyScheduledTask task = countdownTasks.remove(uuid);
+        if (task != null) {
+            try {
+                task.cancel();
+            } catch (Throwable ignored) {
+                // Best-effort cancellation; the ticker also checks active state.
+            }
+        }
+    }
+
+    private static void showCountdown(Player player, int remainingSeconds) {
+        player.sendActionBar(Component.text("五号化合物 · 重锤震荡已激活（剩余 "
+                        + remainingSeconds + " 秒）")
+                .color(NamedTextColor.GOLD)
+                .decorate(TextDecoration.BOLD));
+    }
+
     private static void showActivation(Player player, int seconds) {
         player.sendActionBar(Component.text("五号化合物 · 重锤震荡已激活（剩余 "
                         + seconds + " 秒）")
@@ -253,6 +343,7 @@ final class MaceSmashManager implements Listener {
             BreweryPlugin.getScheduler().runTaskLater(() -> {
                 if (active.remove(uuid, expiresAt)) {
                     cooldownUntil.remove(uuid);
+                    stopCountdown(uuid);
                 }
             }, delayTicks);
         } catch (Throwable ignored) {
@@ -271,6 +362,7 @@ final class MaceSmashManager implements Listener {
         if (expired(expiresAt, System.currentTimeMillis())) {
             active.remove(uuid, expiresAt);
             cooldownUntil.remove(uuid);
+            stopCountdown(uuid);
             return false;
         }
         return true;
@@ -319,6 +411,7 @@ final class MaceSmashManager implements Listener {
         if (expired(expiresAt, now)) {
             active.remove(attackerId, expiresAt);
             cooldownUntil.remove(attackerId);
+            stopCountdown(attackerId);
             return;
         }
         if (!reserveStrike(attackerId, now)) {
@@ -362,6 +455,7 @@ final class MaceSmashManager implements Listener {
         if (expired(expiresAt, now)) {
             active.remove(attackerId, expiresAt);
             cooldownUntil.remove(attackerId);
+            stopCountdown(attackerId);
             return;
         }
         double fallDistance = attacker.getFallDistance();
@@ -414,10 +508,16 @@ final class MaceSmashManager implements Listener {
             if (loc == null || loc.getWorld() == null) {
                 return;
             }
-            Sound sound = fallDistance > 1.5D
-                    ? Sound.ITEM_MACE_SMASH_GROUND_HEAVY
-                    : Sound.ITEM_MACE_SMASH_GROUND;
-            loc.getWorld().playSound(loc, sound, 1.0f, 1.0f);
+            if (fallDistance >= 3.0D) {
+                // High falls get a slower, louder heavy mace impact with a
+                // deep body-fall thud underneath for extra weight.
+                loc.getWorld().playSound(loc, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.25f, 0.78f);
+                loc.getWorld().playSound(loc, Sound.ENTITY_GENERIC_BIG_FALL, 1.0f, 0.62f);
+            } else if (fallDistance > 1.5D) {
+                loc.getWorld().playSound(loc, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.05f, 1.0f);
+            } else {
+                loc.getWorld().playSound(loc, Sound.ITEM_MACE_SMASH_GROUND, 1.0f, 1.0f);
+            }
         } catch (Throwable ignored) {
             // A cosmetic sound must never affect damage or the cooldown state.
         }
@@ -439,12 +539,16 @@ final class MaceSmashManager implements Listener {
         if (uuid != null) {
             active.remove(uuid);
             cooldownUntil.remove(uuid);
+            stopCountdown(uuid);
         }
     }
 
     void clearAll() {
         active.clear();
         cooldownUntil.clear();
+        for (UUID uuid : countdownTasks.keySet()) {
+            stopCountdown(uuid);
+        }
     }
 
     void shutdown() {

@@ -26,7 +26,7 @@ final class MaceSmashCommand implements AddonCommand {
     @Override
     public void execute(BreweryPlugin plugin, Lang lang, CommandSender sender, String command, String[] args) {
         if (args.length != 3) {
-            sender.sendMessage("[Bridge] 用法: /brewery macesmash <玩家> <秒数>（1-120）");
+            sender.sendMessage("[Bridge] 用法: /brewery macesmash <玩家> <秒数>（1-180）");
             return;
         }
         if (!manager.isEnabled()) {
@@ -42,7 +42,7 @@ final class MaceSmashCommand implements AddonCommand {
         try {
             requested = Integer.parseInt(args[2]);
         } catch (NumberFormatException ex) {
-            sender.sendMessage("[Bridge] 秒数必须是整数（1-120）。");
+            sender.sendMessage("[Bridge] 秒数必须是整数（1-180）。");
             return;
         }
         int granted = manager.grant(target, requested);
@@ -65,7 +65,7 @@ final class MaceSmashCommand implements AddonCommand {
         if (args.length == 3) {
             String prefix = args[2].toLowerCase(Locale.ROOT);
             List<String> seconds = new ArrayList<>();
-            for (String option : List.of("10", "30", "60", "120")) {
+            for (String option : List.of("10", "30", "60", "120", "180")) {
                 if (option.startsWith(prefix)) {
                     seconds.add(option);
                 }

@@ -4,7 +4,7 @@
 
 ## English
 
-A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine items** and **specific players' heads** as ingredients, and select poison potions by their **real potion data**, not their display names. Since v1.1.0, one ingredient entry can also accept several item qualities or variants. Since v1.3.0, it includes an optional cauldron clock that can start at one minute and show the seconds within the current BreweryX cooking minute. Since v1.4.0, it can also display barrel age in half-year steps. Since v1.5.0, a brewing stand with gunpowder in its ingredient slot can unseal finished bottles. Since v1.6.0, drinking a configured BreweryX brew can grant a timed, single-use one-hit-kill. Since v1.6.3, gunpowder unsealing sends no automatic player chat messages; since v1.6.4, a successful unseal leaves the entire triggering gunpowder stack unchanged in the brewing stand's ingredient slot, with nothing consumed, returned to the player, or dropped. Since v1.6.5, it also provides a Folia-compatible Q.E.D. reward helper that gives a one-time certificate and the `[解出者]` team prefix, with status and reset commands. Since v1.6.6, it adds the Q.E.D. defensive skill `/brewery qedguard <player> <seconds>` and the Q.E.D. recipe uses effective buff-level caps. Since v1.6.7, an active Q.E.D. guard refreshes a live gold action-bar countdown once per second while it remains active. Since v1.6.8, the bridge also matches real strength potions and offers an opt-in event/easter-egg brew effect that adds a capped mace-smash bonus to ordinary melee hits.
+A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine items** and **specific players' heads** as ingredients, and select poison potions by their **real potion data**, not their display names. Since v1.1.0, one ingredient entry can also accept several item qualities or variants. Since v1.3.0, it includes an optional cauldron clock that can start at one minute and show the seconds within the current BreweryX cooking minute. Since v1.4.0, it can also display barrel age in half-year steps. Since v1.5.0, a brewing stand with gunpowder in its ingredient slot can unseal finished bottles. Since v1.6.0, drinking a configured BreweryX brew can grant a timed, single-use one-hit-kill. Since v1.6.3, gunpowder unsealing sends no automatic player chat messages; since v1.6.4, a successful unseal leaves the entire triggering gunpowder stack unchanged in the brewing stand's ingredient slot, with nothing consumed, returned to the player, or dropped. Since v1.6.5, it also provides a Folia-compatible Q.E.D. reward helper that gives a one-time certificate and the `[解出者]` team prefix, with status and reset commands. Since v1.6.6, it adds the Q.E.D. defensive skill `/brewery qedguard <player> <seconds>` and the Q.E.D. recipe uses effective buff-level caps. Since v1.6.7, an active Q.E.D. guard refreshes a live gold action-bar countdown once per second while it remains active. Since v1.6.8, the bridge also matches real strength potions and offers an opt-in event/easter-egg brew effect that adds a capped mace-smash bonus to ordinary melee hits. Since v1.6.9, an active event-buff window refreshes a live gold action-bar countdown once per second, its configurable duration can reach 180 seconds, and high falls add a deeper layered impact sound.
 
 > Community project. Not affiliated with or endorsed by BreweryX, Paper, Folia, CraftEngine, or any other project mentioned here. This repository contains the bridge add-on's source code only; it does not bundle or redistribute those projects or any server configuration.
 
@@ -23,10 +23,10 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 
 ## Compatibility
 
-- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Standard **v1.6.8** loaded on this stack. `/brewery bridgecheck` reported **105 passed, 0 failed**: six new event-buff checks cover duration clamping, cooldown defaults and bounds, capped damage bonuses, expiry/cooldown boundaries, and empty state; five new strength-matcher checks cover real Strength II, renamed lookalikes, the exact strong variant, a splash LONG potion, and custom strength data. Earlier checks include the Q.E.D. countdown, guard and reward logic. These deterministic checks do not simulate a real drink or hit. In live play, a `+++` event brew granted a 30-second window; ordinary hits logged bonuses from 6.00 at zero fall distance to 12.24 at 3.12 blocks, effective hits were at least 2 seconds apart, and no bonus was logged after expiry. The PVP-disabled sound-only branch was code-reviewed and covered by pure boundary logic but was not live-tested in a two-player fight. Historical live-unseal and Q.E.D. checks reported in earlier releases remain documented in the changelog.
-- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar`.
-- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`, compiled separately from the same source with `-JavaRelease 21` (class major 65). Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.6.4 companion build is compile-validated only; run `/brewery bridgecheck` after installing and test your actual recipes, unsealing, and one-hit-kill behavior before relying on it in production. The v1.6.5 through v1.6.8 changes are distributed for Folia 26.3 only; the latest 26.2 companion remains v1.6.4.
-- **Potato edition:** a dedicated build is compiled for the Potato server's custom BreweryX core that already implements one-hit-kill natively. It is supplied only to the Potato server and is not published as a GitHub Release asset. See [Potato edition](#potato-edition-hard-locked-one-hit-kill) below; the v1.6.7 Potato build remains the latest private Potato-edition build and has not been runtime-tested; no v1.6.8 Potato build was produced.
+- **Tested locally:** BreweryX 3.7.1, Java 25, Folia 26.3 (build 31), CraftEngine 26.12.1, KaleidoscopeCookery 26.12.25, and Farmersdelight-Plugin-Pro 1.2.12 with its CraftEngine content pack. Standard **v1.6.9** loaded on this stack. `/brewery bridgecheck` reported **105 passed, 0 failed**. The six event-buff checks cover 1–180-second clamping, cooldown defaults and bounds, capped damage bonuses, expiry/cooldown boundaries including countdown rounding, and empty state; five strength-matcher checks cover real Strength II, renamed lookalikes, the exact strong variant, a splash LONG potion, and custom strength data. Earlier checks include the Q.E.D. countdown, guard and reward logic. These deterministic checks do not simulate a real drink, action-bar rendering, or hit sound. The v1.6.8 live run documented 30-second windows, bonus damage from 6.00 to 12.24, at least 2 seconds between effective hits, and no bonus after expiry; the v1.6.9 server started successfully with the updated 180-second live window and one configured event recipe. The PVP-disabled sound-only branch remains code-reviewed and covered by pure boundary logic, not live-tested in a two-player fight. Historical live-unseal and Q.E.D. checks remain in the changelog.
+- **Folia 26.3:** use `BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar`.
+- **Folia 26.2:** use `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`, compiled separately from the same source with `-JavaRelease 21` (class major 65). Version 1.1.0 had previously been runtime-tested on an isolated Folia 26.2 (build 7) server. The v1.6.4 companion build is compile-validated only; run `/brewery bridgecheck` after installing and test your actual recipes, unsealing, and one-hit-kill behavior before relying on it in production. The v1.6.5 through v1.6.9 changes are distributed for Folia 26.3 only; the latest 26.2 companion remains v1.6.4.
+- **Potato edition:** a dedicated build is compiled for the Potato server's custom BreweryX core that already implements one-hit-kill natively. It is supplied only to the Potato server and is not published as a GitHub Release asset. See [Potato edition](#potato-edition-hard-locked-one-hit-kill) below; the v1.6.7 Potato build remains the latest private Potato-edition build and has not been runtime-tested; no v1.6.9 Potato build was produced or published.
 - As of 2026-12-27, PaperMC lists Folia 26.2 as `UNSUPPORTED` (last build 26.2-7, 2026-08-25). The companion JAR is provided for existing servers; new deployments should prefer supported Folia 26.3.
 - Other BreweryX, Paper, Folia, Minecraft, or CraftEngine versions have not been tested. Recompile against the exact BreweryX and server API versions you use, then test on a staging server.
 - The package name remains `local.folia.bridge` for upgrade continuity. It does not refer to a local server path or deployment.
@@ -34,7 +34,7 @@ A small BreweryX add-on that lets BreweryX recipes use **custom CraftEngine item
 ## Installation
 
 1. Stop the server and back up `plugins/BreweryX/` and your world data.
-2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar` for Folia 26.2 (the latest 26.2 companion; no v1.6.5 through v1.6.8 26.2 build is included). Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
+2. Choose one JAR for your server core: `BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar` for Folia 26.3, or `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar` for Folia 26.2 (the latest 26.2 companion; no v1.6.5 through v1.6.9 26.2 build is included). Both names include the exact target core version. Place it in `plugins/BreweryX/addons/` (create that directory if needed).
 3. Fully restart the server. Confirm the log contains `BreweryX-CraftEngine-Bridge` and `Ingredient matchers ready`.
 4. Keep only one bridge JAR installed. Remove older versions and never install both core-specific builds together. Do not overwrite BreweryX's main JAR with the add-on.
 
@@ -165,7 +165,7 @@ recipes:
 
 ## Event / easter-egg brew hit effect
 
-Since v1.6.8, the bridge can turn a configured drink into a short, opt-in **event/easter-egg combat buff**. This is a bridge feature, not a BreweryX core mechanic. The JAR contains no drinks or recipe IDs: a server opts in through its BreweryX recipe and `macesmash.yml`.
+Since v1.6.8, the bridge can turn a configured drink into a short, opt-in **event/easter-egg combat buff**. This is a bridge feature, not a BreweryX core mechanic. The JAR contains no drinks or recipe IDs: a server opts in through its BreweryX recipe and `macesmash.yml`. Since v1.6.9, an active window shows a live gold action-bar countdown once per second, matching the Q.E.D. countdown behavior.
 
 On first enable, `plugins/BreweryX/addons/BridgeAddon/macesmash.yml` is generated. The shipped template is disabled:
 
@@ -178,17 +178,17 @@ max-fall-bonus: 18.0
 recipes: {}
 ```
 
-The local event configuration enables `macesmash.yml` and binds the recipe ID `compound5` to a 30-second window. That is server configuration; it is not bundled in the JAR.
+The local event configuration enables `macesmash.yml` and binds the recipe ID `compound5` to a 180-second (3-minute) window. That is server configuration; it is not bundled in the JAR.
 
 - `enabled` must be `true`. With `false`, automatic grants, both hit listeners, and `/brewery macesmash` are inactive.
-- `recipes` maps BreweryX recipe IDs from `recipes.yml` (not display names) to window seconds. Positive values are clamped to 1–120; zero or negative values are ignored. A new window expires at its absolute deadline. Drinking again extends an existing expiry only when the new deadline is later; it never stacks charges and never resets an already-running attack cooldown. A valid strike spends the cooldown, not the rest of the buff window. State clears on expiry, death, quit, reload, or addon shutdown.
+- `recipes` maps BreweryX recipe IDs from `recipes.yml` (not display names) to window seconds. Positive values are clamped to 1–180; zero or negative values are ignored. A new window expires at its absolute deadline. Drinking again extends an existing expiry only when the new deadline is later; it never stacks charges and never resets an already-running attack cooldown. A valid strike spends the cooldown, not the rest of the buff window. One player-bound task refreshes the gold bold action bar once per second using the remaining wall-clock milliseconds rounded up; extending the expiry reuses the same task. State and its task clear on expiry, death, quit, reload, or addon shutdown.
 - `cooldown-millis` applies per attacker across targets. Zero or a negative value restores the 2000 ms default; other values are clamped to 250–30000 ms.
 - The bonus is `clamp(base-bonus + min(max-fall-bonus, fall-bonus-per-block × fall distance), 0, 40)`. Non-finite settings become zero and each numeric setting is clamped to 0–40 before use. With the defaults the maximum is 24 (6 base + 18 from fall distance), even before the final 40 cap.
 - The buff affects an ordinary melee `ENTITY_ATTACK` by a player against a valid living entity. It is an approximation using public Bukkit damage events: it does not require holding a mace, is not vanilla mace code, and adds the bonus with `event.setDamage(original + bonus)` before normal armour, enchantments, resistance, absorption, and protection handling. The listener runs at `HIGH`, ignores already-cancelled events, and never calls `setHealth`, `generic_kill`, or bypasses another plugin's protection. Targets exclude the attacker, dead or invulnerable entities, armour stands, entities with the `NPC` metadata, and creative or spectator players. Other living mobs are not filtered by a whitelist, so choose where the event recipe is available accordingly.
 - An accepted strike plays `ITEM_MACE_SMASH_GROUND_HEAVY` when fall distance is greater than 1.5 blocks, otherwise `ITEM_MACE_SMASH_GROUND`, plus a best-effort burst of 18 `CRIT` particles and one `GUST` particle. The sound and particles never determine whether damage or the cooldown was applied.
 - **PVP disabled:** when the attacker and victim are players, the victim is a valid target, and the victim's world has PVP off, a separate `LOWEST` observer never changes damage. If the attacker's buff is active and the cooldown is ready, it reserves the cooldown, plays the mace sound, sends the purple action bar `五号化合物 · PVP已关闭：仅播放重锤音效`, and logs that the hit was sound-only. It observes even a cancelled event because it is feedback only. Non-player targets are still eligible for the normal damage branch; this special branch concerns player-versus-player hits.
-- `/brewery macesmash <player> <seconds>` grants or extends the window manually for an online player, with seconds clamped to 1–120. It accepts the console and requires permission `bridge.macesmash`. Tab completion suggests online players and 10, 30, 60, or 120 seconds. While disabled, the command refuses.
-- Activation plays a beacon sound and the action bar `五号化合物 · 重锤震荡已激活（剩余 N 秒）`. `/brewery reload` reloads `macesmash.yml` and clears all active windows and cooldowns. The self-checks validate pure timer, cap, and boundary logic; they do not simulate a real hit. The PVP-disabled cosmetic branch has not been live-tested; validate permissions and combat behavior on staging with backups.
+- `/brewery macesmash <player> <seconds>` grants or extends the window manually for an online player, with seconds clamped to 1–180. It accepts the console and requires permission `bridge.macesmash`. Tab completion suggests online players and 10, 30, 60, 120, or 180 seconds. While disabled, the command refuses.
+- Activation plays a beacon sound and a purple bold action bar `五号化合物 · 重锤震荡已激活（剩余 N 秒）`; while active, one entity-bound task then refreshes the same text in gold bold once per second with wall-clock-rounded seconds. An accepted strike at fall distance above 1.5 blocks plays `ITEM_MACE_SMASH_GROUND_HEAVY`; at 3 blocks or more it plays the same heavy smash at a slower, louder pitch layered with a deep body-fall thud. Lower strikes use the normal mace ground impact. `/brewery reload` reloads `macesmash.yml` and clears all active windows, cooldowns, and countdown tasks. The self-checks validate pure timer, cap, countdown-rounding, and boundary logic; they do not simulate a real hit, client action-bar rendering, or sound. The PVP-disabled cosmetic branch has not been live-tested; validate permissions and combat behavior on staging with backups.
 
 ## Q.E.D. guardian skill
 
@@ -333,7 +333,7 @@ A player with `brewery.admin` or the server console can run:
 
 ## Build from source
 
-You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.6.8 and does not download dependencies or install into the server.
+You need the JDK, server API (Folia or Paper), and BreweryX JAR matching the target server. Third-party binaries are not bundled. The build script currently targets v1.6.9 and does not download dependencies or install into the server.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -348,8 +348,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` is the JDK root; `javac` and `jar` come from its `bin/` directory. Adjust `JavaRelease` for older APIs.
 - `FoliaVersion` is required and is written into the artifact name. Use `26.3` with a Folia 26.3 API and `26.2` with a Folia 26.2 API; choose the value that matches the `ServerDir` you compile against.
 - `AnnotationsJar` supplies compile-time `org.jetbrains:annotations` (for example 26.0.2 from Maven Central). It is optional if an `annotations-*.jar` already exists under the server's `libraries/`.
-- Output is `dist/BreweryX-CraftEngine-Bridge-1.6.7-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For the Folia 26.2 companion build, use the JDK 25 compiler but pass `-JavaRelease 21` so the classes target Java 21, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
-- Add `-PotatoEdition` for the Potato server's core. This writes the `edition=potato` build marker and bundled locked `onehitkill.yml`, and names the output `dist/BreweryX-CraftEngine-Bridge-1.6.8-folia<FoliaVersion>-potato.jar`. The Potato edition is built for Folia 26.3 and is supplied only to the Potato server; it is not attached to a public GitHub Release. This edition is not interchangeable with the standard JAR. No v1.6.8 Potato build was produced or published; the latest private build supplied to that server remains v1.6.7.
+- Output is `dist/BreweryX-CraftEngine-Bridge-1.6.9-folia<FoliaVersion>.jar`, for example `dist/BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar`. Hash values can differ between rebuilds because of archive timestamps. For the Folia 26.2 companion build, use the JDK 25 compiler but pass `-JavaRelease 21` so the classes target Java 21, and pass `-FoliaVersion "26.2"`. Do not install different-core builds together.
+- Add `-PotatoEdition` for the Potato server's core. This writes the `edition=potato` build marker and bundled locked `onehitkill.yml`, and names the output `dist/BreweryX-CraftEngine-Bridge-1.6.9-folia<FoliaVersion>-potato.jar`. The Potato edition is built for Folia 26.3 and is supplied only to the Potato server; it is not attached to a public GitHub Release. This edition is not interchangeable with the standard JAR. No v1.6.9 Potato build was produced or published; the latest private build supplied to that server remains v1.6.7.
 - The project intentionally uses a small PowerShell build script rather than a Gradle wrapper or automatic release workflow.
 
 ## Project layout
@@ -395,7 +395,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ## 简体中文
 
-这是一个轻量的 BreweryX 扩展，让 BreweryX 配方可以把**自定义 CraftEngine 物品**和**具体玩家的头颅**用作原料，并按**真实药水数据**而不是显示名称来选择剧毒药水。自 v1.1.0 起，同一条原料还可以接受多种品质或变种物品。自 v1.3.0 起，扩展还提供可选的炼药锅时钟，可以从 1 分钟起显示，并可显示当前这一分钟内的秒数。自 v1.4.0 起，扩展还可以按半年为单位显示木桶陈酿年龄。自 v1.5.0 起，可以在酿造台的材料槽放火药取消已密封酒瓶的密封。自 v1.6.0 起，喝下配置的 BreweryX 酒后还可以获得限时、单次生效的一击必杀状态。自 v1.6.3 起，火药解封不向玩家聊天框发送自动结果消息；自 v1.6.4 起，成功解封后触发解封的整组火药原样留在酿造台材料槽，不消耗、不退回背包，也不掉落。自 v1.6.5 起，扩展还提供兼容 Folia 的 Q.E.D. 奖励辅助，可发放一次性纪念纸和 `[解出者]` 队伍前缀，并提供状态查询与重置命令。自 v1.6.6 起，新增 Q.E.D. 的防御技能 `/brewery qedguard <玩家> <秒数>`，并让 Q.E.D. 配方只使用真正有效的增益等级。自 v1.6.7 起，Q.E.D. 守护生效期间每秒刷新一次金色动作栏倒计时，并显示剩余秒数。自 v1.6.8 起，扩展还可以按真实药水数据匹配力量药水，并提供可选的活动/彩蛋酒效果，让普通近战附带封顶的重锤震荡附加伤害。
+这是一个轻量的 BreweryX 扩展，让 BreweryX 配方可以把**自定义 CraftEngine 物品**和**具体玩家的头颅**用作原料，并按**真实药水数据**而不是显示名称来选择剧毒药水。自 v1.1.0 起，同一条原料还可以接受多种品质或变种物品。自 v1.3.0 起，扩展还提供可选的炼药锅时钟，可以从 1 分钟起显示，并可显示当前这一分钟内的秒数。自 v1.4.0 起，扩展还可以按半年为单位显示木桶陈酿年龄。自 v1.5.0 起，可以在酿造台的材料槽放火药取消已密封酒瓶的密封。自 v1.6.0 起，喝下配置的 BreweryX 酒后还可以获得限时、单次生效的一击必杀状态。自 v1.6.3 起，火药解封不向玩家聊天框发送自动结果消息；自 v1.6.4 起，成功解封后触发解封的整组火药原样留在酿造台材料槽，不消耗、不退回背包，也不掉落。自 v1.6.5 起，扩展还提供兼容 Folia 的 Q.E.D. 奖励辅助，可发放一次性纪念纸和 `[解出者]` 队伍前缀，并提供状态查询与重置命令。自 v1.6.6 起，新增 Q.E.D. 的防御技能 `/brewery qedguard <玩家> <秒数>`，并让 Q.E.D. 配方只使用真正有效的增益等级。自 v1.6.7 起，Q.E.D. 守护生效期间每秒刷新一次金色动作栏倒计时，并显示剩余秒数。自 v1.6.8 起，扩展还可以按真实药水数据匹配力量药水，并提供可选的活动/彩蛋酒效果，让普通近战附带封顶的重锤震荡附加伤害。自 v1.6.9 起，活动酒窗口生效期间每秒刷新一次金色动作栏倒计时，配置时长上限提高到 180 秒，高处下落命中还会叠加更沉重的砸地音效。
 
 > 社区项目，与 BreweryX、Paper、Folia、CraftEngine 或其他提及的项目没有隶属或官方认可关系。本仓库只包含桥接扩展的源代码，不打包或再分发这些项目，也不包含任何服务器配置。
 
@@ -414,10 +414,10 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 
 ### 兼容性
 
-- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。普通版 **v1.6.8** 已在该环境加载；`/brewery bridgecheck` 为 **105 项通过、0 失败**：新增 6 项活动酒检查覆盖窗口时长钳制、冷却默认值与边界、附加伤害封顶、到期与冷却边界和空状态；新增 5 项力量匹配检查覆盖真实力量 II、改名利诱、精确 strong 变体、喷溅 LONG 药水和 custom 力量数据。此前检查仍包含 Q.E.D. 倒计时、守护与奖励逻辑。这些确定性检查不模拟真实饮酒或命中。实机中玩家喝下配置的 `+++` 活动酒后获得 30 秒窗口，普通近战日志记录的附加伤害从下落距离 0 时的 6.00 升到下落 3.12 格时的 12.24，生效间隔至少 2 秒，到期后继续攻击不再记录附加伤害。PVP 关闭时“仅音效、不改伤害”的分支只做了代码审查和纯逻辑覆盖，没有进行双人实机战斗。此前版本的真实方块解封与 Q.E.D. 实测记录保留在更新日志中。
-- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar`。
-- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`。它与 26.3 版由同一份源码分别编译，26.2 使用 `-JavaRelease 21`（class major 65）。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.6.4 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试实际配方、解封和一击必杀。v1.6.5 至 v1.6.8 的改动目前只发布 Folia 26.3 普通版，26.2 伴随版仍为 v1.6.4。
-- **土豆特供版：** 为土豆服已原生实现秒杀的定制 BreweryX 核心单独编译。该构建仅交付给土豆服使用，不随 GitHub Release 发布，也不作为公开下载附件。详见下方[土豆特供版](#土豆特供版固定关闭桥接秒杀)。最新的单独构建仍是 v1.6.7 土豆版，尚未在土豆定制核心上运行验证；v1.6.8 没有构建或发布土豆版。
+- **本地实测环境：** BreweryX 3.7.1、Java 25、Folia 26.3（build 31）、CraftEngine 26.12.1、KaleidoscopeCookery 26.12.25，以及 Farmersdelight-Plugin-Pro 1.2.12 和配套 CraftEngine 内容包。普通版 **v1.6.9** 已在该环境加载；`/brewery bridgecheck` 为 **105 项通过、0 失败**。6 项活动酒检查覆盖 1–180 秒时长钳制、冷却默认值与边界、附加伤害封顶、到期/冷却边界与倒计时向上取整，以及空状态；5 项力量匹配检查覆盖真实力量 II、改名利诱、精确 strong 变体、喷溅 LONG 药水和 custom 力量数据。此前检查仍包含 Q.E.D. 倒计时、守护与奖励逻辑。这些确定性检查不模拟真实饮酒、客户端动作栏渲染或命中音效。v1.6.8 的实机记录仍保留在更新日志中：当时为 30 秒窗口，附加伤害 6.00 至 12.24，生效间隔至少 2 秒，到期后无附加伤害。v1.6.9 服务器已用更新后的 180 秒活动窗口正常启动并载入 1 个活动配方；倒计时观感与高下落音效需由玩家在游戏内确认。PVP 关闭的纯音效分支仍只做了代码审查与纯逻辑覆盖，未进行双人实机战斗。
+- **Folia 26.3：** 使用 `BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar`。
+- **Folia 26.2：** 使用 `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`。它与 26.3 版由同一份源码分别编译，26.2 使用 `-JavaRelease 21`（class major 65）。此前 v1.1.0 已在独立 Folia 26.2（build 7）测试服实际运行验证；v1.6.4 的 26.2 伴随构建只做了编译验证，安装后请运行 `/brewery bridgecheck`，并在正式依赖前测试实际配方、解封和一击必杀。v1.6.5 至 v1.6.9 的改动目前只发布 Folia 26.3 普通版，26.2 伴随版仍为 v1.6.4。
+- **土豆特供版：** 为土豆服已原生实现秒杀的定制 BreweryX 核心单独编译。该构建仅交付给土豆服使用，不随 GitHub Release 发布，也不作为公开下载附件。详见下方[土豆特供版](#土豆特供版固定关闭桥接秒杀)。最新的单独构建仍是 v1.6.7 土豆版，尚未在土豆定制核心上运行验证；v1.6.9 没有构建或发布土豆版。
 - 截至 2026-12-27，PaperMC 将 Folia 26.2 标为 `UNSUPPORTED`（最后构建 26.2-7，2026-08-25）。26.2 构建只为已有服务器提供；新部署优先使用仍受支持的 Folia 26.3。
 - 其他 BreweryX、Paper、Folia、Minecraft 或 CraftEngine 版本未测试。请针对你实际使用的 BreweryX 与服务器 API 重新编译，并先在测试服验证。
 - 为保持升级连续性，Java 包名仍为 `local.folia.bridge`，它不代表本地服务器路径或部署位置。
@@ -425,7 +425,7 @@ Project code is licensed under the [MIT License](LICENSE). BreweryX, Paper, Foli
 ### 安装
 
 1. 停服，并备份 `plugins/BreweryX/` 和世界数据。
-2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar`，Folia 26.2 用上一版 `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`（v1.6.5 至 v1.6.8 暂无 26.2 构建）。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
+2. 按服务端核心只选一个 JAR：Folia 26.3 用 `BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar`，Folia 26.2 用上一版 `BreweryX-CraftEngine-Bridge-1.6.4-folia26.2.jar`（v1.6.5 至 v1.6.9 暂无 26.2 构建）。放入 `plugins/BreweryX/addons/`（目录不存在则新建）。
 3. 完整重启服务器。确认日志出现 `BreweryX-CraftEngine-Bridge` 和 `Ingredient matchers ready`。
 4. 只保留一个桥接 JAR。移除旧版本，不要同时安装两个不同核心的构建，也不要用扩展覆盖 BreweryX 主 JAR。
 
@@ -569,17 +569,17 @@ max-fall-bonus: 18.0
 recipes: {}
 ```
 
-本服活动配置将 `enabled` 设为 `true`，并把配方 ID `compound5` 绑定到 30 秒窗口。这是服务器配置，不打包在 JAR 内。
+本服活动配置将 `enabled` 设为 `true`，并把配方 ID `compound5` 绑定到 180 秒（3 分钟）窗口。这是服务器配置，不打包在 JAR 内。
 
 - `enabled` 必须为 `true`。设为 `false` 时，自动授予、两处命中监听和管理员 `/brewery macesmash` 命令都不可用。
-- `recipes` 的键是 `recipes.yml` 里的 BreweryX 配方 ID，不是显示名称；值是该酒的生效秒数。正数限制在 1–120 秒，零或负数被忽略。每次授予有明确的到期时间，再次饮用只在新到期时间更晚时延长，不叠加次数，也不会重置已开始的攻击冷却。命中消耗的是冷却，不会用掉剩余的酒效窗口。状态在到期、死亡、退出、重载或扩展关闭时清除。
+- `recipes` 的键是 `recipes.yml` 里的 BreweryX 配方 ID，不是显示名称；值是该酒的生效秒数。正数限制在 1–180 秒，零或负数被忽略。每次授予有明确的到期时间，再次饮用只在新到期时间更晚时延长，不叠加次数，也不会重置已开始的攻击冷却。命中消耗的是冷却，不会用掉剩余的酒效窗口。每个生效玩家只有一条绑定自身实体调度器的倒计时任务，按真实剩余毫秒向上取整每秒刷新金色加粗行动栏；续期沿用同一任务。状态与任务在到期、死亡、退出、重载或扩展关闭时清除。
 - `cooldown-millis` 是每名攻击者跨目标共享的冷却。设为 0 或负数恢复默认 2000 毫秒，其余数值限制在 250–30000 毫秒。
 - 附加伤害公式为 `clamp(base-bonus + min(max-fall-bonus, fall-bonus-per-block × 下落距离), 0, 40)`。非有限数值按 0 处理，每一项先限制到 0–40。使用默认值时最多为 24（基础 6 + 下落部分上限 18），这是 40 总上限以内的自然最大值。
 - 只处理玩家发出的普通近战 `ENTITY_ATTACK`：在 `HIGH` 优先级、跳过已取消事件，并校验目标。它用公开 Bukkit 伤害事件近似重锤震荡，不要求手持重锤，也不是原版重锤代码；通过 `event.setDamage(原始伤害 + 附加伤害)` 增加原始伤害，之后仍经过护甲、附魔、抗性、伤害吸收和保护插件处理。它不调用 `setHealth` 或 `generic_kill`，不能绕过保护插件。目标排除攻击者自己、死亡或无敌实体、盔甲架、带 `NPC` 元数据的实体，以及创造/旁观模式玩家；其他生物没有白名单限制，请自行控制活动酒的分发范围。
 - 生效命中会按下落距离播放 `ITEM_MACE_SMASH_GROUND_HEAVY`（超过 1.5 格）或 `ITEM_MACE_SMASH_GROUND`，并尽力播放 18 个 `CRIT` 粒子和 1 个 `GUST` 粒子；音效或粒子失败不会回滚已经应用的伤害与冷却。
 - **PVP 关闭时：**仅当攻击者、受害者都是玩家、目标是合法目标且受害者所在世界关闭 PVP 时，额外的 `LOWEST` 观察器绝不修改伤害。若攻击者酒效仍在且冷却已好，它会占用一次冷却、播放对应重锤音效、向攻击者显示紫色行动栏 `五号化合物 · PVP已关闭：仅播放重锤音效`，并记录 `sound-only` 日志。因为这里只负责反馈，所以即使原伤害事件已被取消也会观察。该分支只涉及玩家对玩家；对非玩家生物仍可走正常增伤分支。
-- 管理员命令 `/brewery macesmash <玩家> <秒数>` 为在线玩家手动授予或延长窗口，秒数限制在 1–120；允许控制台，权限节点为 `bridge.macesmash`，Tab 补全在线玩家和 10、30、60、120 秒候选。功能关闭时命令会拒绝。
-- 授予时播放信标音效并显示紫色加粗行动栏 `五号化合物 · 重锤震荡已激活（剩余 N 秒）`。`/brewery reload` 会重新读取 `macesmash.yml`，并清除所有生效窗口与冷却。自检只验证计时、封顶和边界等纯逻辑，不模拟真人命中；PVP 关闭的纯音效分支也尚未做实机验证，正式依赖前请在测试服备份并验证权限与战斗范围。
+- 管理员命令 `/brewery macesmash <玩家> <秒数>` 为在线玩家手动授予或延长窗口，秒数限制在 1–180；允许控制台，权限节点为 `bridge.macesmash`，Tab 补全在线玩家和 10、30、60、120、180 秒候选。功能关闭时命令会拒绝。
+- 授予时播放信标音效并短暂显示紫色加粗行动栏 `五号化合物 · 重锤震荡已激活（剩余 N 秒）`；随后每秒以金色加粗刷新同一句实时倒计时，秒数按真实剩余毫秒向上取整，与 Q.E.D. 守护的倒计时方式一致。生效命中在超过 1.5 格下落时播放 `ITEM_MACE_SMASH_GROUND_HEAVY`；下落达到 3 格时以更慢、更响的音高播放重型重锤砸地声，并叠加低沉的身体落地闷响；较低距离仍使用普通重锤砸地声。`/brewery reload` 会重新读取 `macesmash.yml`，并清除所有生效窗口、冷却和倒计时任务。自检只验证计时、封顶、倒计时取整和边界等纯逻辑，不模拟真人命中、客户端动作栏渲染或音效；PVP 关闭的纯音效分支也尚未做实机验证，正式依赖前请在测试服备份并验证权限与战斗范围。
 
 ### Q.E.D. 守护技能
 
@@ -715,7 +715,7 @@ v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真�
 /brewery bridgecheck <配方ID>
 ```
 
-- 不带参数时，测试内置匹配器样例，并报告开发样例配方 `douzhi` 与 `vegetable_juice` 是否已加载。样例果蔬汁要求农夫乐事卷心菜，以及能接受农夫乐事番茄的番茄原料，也允许在同一 `|` 列表里加上森罗物语番茄。这些配方 ID 和样例原料**不是安装要求**；自己服务器上没有或修改了样例配方不代表匹配器坏了。重点看独立行为检查和你自己的配方。样例配方存在时当前默认自检共 105 项：5 项力量药水匹配检查、6 项活动酒命中检查、6 项 Q.E.D. 守护检查，以及此前的匹配器、陈酿、解封、一击必杀、分类和火药保留检查。新增检查验证边界、限制和档位等纯逻辑，不会模拟玩家饮酒或实际攻击。自检不再要求样例番茄只能有一个 ID，并会提示 `|` 后重复写 `craftengine:` 前缀的错误。
+样例配方存在时当前默认自检共 105 项：5 项力量药水匹配检查、6 项活动酒命中检查、6 项 Q.E.D. 守护检查，以及此前的匹配器、陈酿、解封、一击必杀、分类和火药保留检查。活动酒检查已包含 180 秒上限、冷却、伤害封顶、到期边界与倒计时取整等纯逻辑，不会模拟玩家饮酒、客户端动作栏实际显示或音效。未带参数的检查不会授予玩家状态。
 - 自 v1.1.1 起，自检会记录原始自定义数据访问是否可用，并按真实根层 `minecraft:custom_data` 结构构造 CraftEngine 样例；还会确认这些样例不含嵌套 Bukkit PDC 值、拥有正确 ID 的改名物品仍能匹配、外观相似但 ID 不同的物品不会匹配、旧版嵌套 PDC 样例仍可读，以及旧改名苹果兼容继续有效。自 v1.1.2 起，会额外用真实结构检查农夫乐事番茄和卷心菜，并单独构造旧 KaleidoscopeCookery 匹配器做兼容回归。
 - 传入配方 ID 时，如果已加载的普通或锅酿配方包含 `playerhead:` 原料，会输出解析得到的所有者标记，并验证每个列出的玩家名/UUID 构造出的对应头颅会被接受、无关玩家的头会被拒绝。它能验证 BreweryX 实际加载你的原料写法是否正确；配方需先启用并成功加载。
 - 如果该配方不含 `playerhead:` 原料，则沿用之前的火龙果样例诊断：检查已加载的普通/锅酿匹配器是否接受普通、金星、银星并拒绝种子。这类检查只针对样例 ID 组，不能代替测试你自己的物品。
@@ -724,7 +724,7 @@ v1.2.0 起，`playerhead:` 按玩家头颅档案中保存的所有者匹配真�
 
 ### 从源码构建
 
-需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.6.8。
+需要与目标服务器匹配的 JDK、服务端 API（Folia 或 Paper）和 BreweryX JAR。仓库不附带第三方二进制，构建脚本不下载依赖，也不自动安装到服务器。当前版本为 v1.6.9。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 `
@@ -739,8 +739,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 `
 - `JdkHome` 是 JDK 根目录，使用其 `bin/` 下的 `javac` 和 `jar`。旧 API 可调整 `JavaRelease`。
 - `FoliaVersion` 必填，并写入产物文件名。针对 Folia 26.3 API 编译用 `26.3`，针对 Folia 26.2 API 编译用 `26.2`；必须与传入 `ServerDir` 的核心匹配。
 - `AnnotationsJar` 用于提供编译期 `org.jetbrains:annotations`（例如 Maven Central 的 26.0.2）。若服务器 `libraries/` 已有 `annotations-*.jar`，可以省略。
-- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.6.7-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.6.8-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，用 JDK 25 的编译器并传 `-JavaRelease 21`，使字节码目标为 Java 21，再传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
-- 若为土豆服构建，额外添加 `-PotatoEdition`。它会在 JAR 写入 `edition=potato` 标记和内置的固定关闭 `onehitkill.yml`，产物名为 `dist/BreweryX-CraftEngine-Bridge-1.6.8-folia<FoliaVersion>-potato.jar`。土豆版面向 Folia 26.3，仅单独交付给土豆服，不随公开 GitHub Release 发布；它不能与普通版混用。v1.6.8 没有构建或发布土豆版，最新单独交付的仍是 v1.6.7 土豆版。
+- 产物为 `dist/BreweryX-CraftEngine-Bridge-1.6.9-folia<FoliaVersion>.jar`，例如 `dist/BreweryX-CraftEngine-Bridge-1.6.9-folia26.3.jar`。重新编译的哈希可能因归档时间戳不同而变化。构建 Folia 26.2 伴随版本时，用 JDK 25 的编译器并传 `-JavaRelease 21`，使字节码目标为 Java 21，再传 `-FoliaVersion "26.2"`。不要同时安装两个不同核心的构建。
+- 若为土豆服构建，额外添加 `-PotatoEdition`。它会在 JAR 写入 `edition=potato` 标记和内置的固定关闭 `onehitkill.yml`，产物名为 `dist/BreweryX-CraftEngine-Bridge-1.6.9-folia<FoliaVersion>-potato.jar`。土豆版面向 Folia 26.3，仅单独交付给土豆服，不随公开 GitHub Release 发布；它不能与普通版混用。v1.6.9 没有构建或发布土豆版，最新单独交付的仍是 v1.6.7 土豆版。
 - 本项目有意使用简短的 PowerShell 构建脚本，不使用 Gradle wrapper 或自动发布工作流。
 
 ### 项目结构

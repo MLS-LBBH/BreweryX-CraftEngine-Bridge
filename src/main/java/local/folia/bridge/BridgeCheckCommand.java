@@ -502,15 +502,17 @@ final class BridgeCheckCommand implements AddonCommand {
      * verified separately with two consenting players and a configured brew.
      */
     private void checkMaceSmash() {
-        expect("五号化合物：1～120秒时长范围会钳制输入",
+        expect("五号化合物：1～180秒时长范围会钳制输入",
                 MaceSmashManager.clampSeconds(-5) == 1
                         && MaceSmashManager.clampSeconds(0) == 1
                         && MaceSmashManager.clampSeconds(30) == 30
-                        && MaceSmashManager.clampSeconds(121) == 120, true);
-        expect("五号化合物：配置中的0关闭，正数限制在1～120秒",
+                        && MaceSmashManager.clampSeconds(180) == 180
+                        && MaceSmashManager.clampSeconds(181) == 180, true);
+        expect("五号化合物：配置中的0关闭，正数限制在1～180秒",
                 MaceSmashManager.normalizeDuration(0) == 0
                         && MaceSmashManager.normalizeDuration(-3) == 0
-                        && MaceSmashManager.normalizeDuration(300) == 120, true);
+                        && MaceSmashManager.normalizeDuration(180) == 180
+                        && MaceSmashManager.normalizeDuration(300) == 180, true);
         expect("五号化合物：冷却0恢复默认2秒，其余限制在250～30000毫秒",
                 MaceSmashManager.normalizeCooldownMillis(0L) == 2000L
                         && MaceSmashManager.normalizeCooldownMillis(-1L) == 2000L
