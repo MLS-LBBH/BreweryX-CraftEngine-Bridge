@@ -15,7 +15,7 @@ import com.dre.brewery.recipe.PluginItem;
  */
 @AddonInfo(
         name = "BreweryX-CraftEngine-Bridge",
-        version = "1.6.9",
+        version = "1.7.0",
         author = "Local",
         description = "Match CraftEngine items, potion effects and specific player heads in BreweryX recipes"
 )
@@ -29,6 +29,7 @@ public final class BridgeAddon extends BreweryAddon {
     private OneHitKillManager oneHitKill;
     private MaceSmashManager maceSmash;
     private QedGuardManager qedGuard;
+    private TieredEffectsManager tieredEffects;
 
     @Override
     public void onAddonPreEnable() {
@@ -47,16 +48,18 @@ public final class BridgeAddon extends BreweryAddon {
         qedGuard = new QedGuardManager(this);
         oneHitKill = new OneHitKillManager(this, qedGuard);
         maceSmash = new MaceSmashManager(this);
+        tieredEffects = new TieredEffectsManager(this);
         if (!BridgeBuildProfile.ONE_HIT_KILL_LOCKED_OFF) {
             registerListener(oneHitKill);
         }
         registerListener(maceSmash);
+        registerListener(tieredEffects);
         registerListener(qedGuard);
         registerCommand("onehitkill", new OneHitKillCommand(oneHitKill));
         registerCommand("macesmash", new MaceSmashCommand(maceSmash));
         registerCommand("qedguard", new QedGuardCommand(qedGuard));
         registerCommand("bridgecheck", new BridgeCheckCommand(
-                gunpowderUnsealing, oneHitKill, qedGuard, maceSmash));
+                gunpowderUnsealing, oneHitKill, qedGuard, maceSmash, tieredEffects));
         registerCommand("qedreward", new QedRewardCommand());
         cauldronClock = new CauldronClock(this);
         registerListener(cauldronClock);
@@ -83,6 +86,9 @@ public final class BridgeAddon extends BreweryAddon {
         if (maceSmash != null) {
             maceSmash.reloadSettings();
         }
+        if (tieredEffects != null) {
+            tieredEffects.reloadSettings();
+        }
         if (qedGuard != null) {
             qedGuard.clearAll();
         }
@@ -108,6 +114,9 @@ public final class BridgeAddon extends BreweryAddon {
         }
         if (qedGuard != null) {
             qedGuard.shutdown();
+        }
+        if (tieredEffects != null) {
+            tieredEffects.shutdown();
         }
         PluginItem.unRegisterForConfig(CRAFTENGINE_ID);
         PluginItem.unRegisterForConfig(POTION_ID);

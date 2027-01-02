@@ -1,0 +1,30 @@
+# BreweryX-CraftEngine-Bridge — tiered native potion effects
+# 按品质档位施加固定时长的原生药水效果，不需要任何服务器指令。
+# 与 BreweryX 配方自带的 effects 可同时存在；本文件只处理下面明确列出的配方 ID。
+#
+# Quality tiers follow BreweryX's own + / ++ / +++ names:
+#   low    = +   (quality 0..3)
+#   normal = ++  (quality 4..7)
+#   high   = +++ (quality 8..10)
+# Entry format: TYPE/LEVEL/SECONDS or TYPE/LEVEL/infinite
+#   TYPE     Bukkit effect name, e.g. STRENGTH, ABSORPTION, REGENERATION, GLOWING,
+#            RESISTANCE, WITHER (namespace prefix minecraft: is accepted)
+#   LEVEL    player-facing level 1..255 (amplifier is level - 1)
+#   SECONDS  whole seconds 1..86400, or the word infinite
+# Invalid entries are logged and ignored; valid entries in the same tier still apply.
+# Re-drinking applies the new tier normally. This feature keeps no timers or saved state.
+enabled: true
+recipes: {}
+
+# Example (commented out by default):
+# recipes:
+#   pink_fairy_miss:
+#     low:
+#       - "STRENGTH/2/60"
+#       - "WITHER/1/60"
+#     normal:
+#       - "STRENGTH/2/120"
+#       - "WITHER/1/120"
+#     high:
+#       - "STRENGTH/3/300"
+#       - "WITHER/1/infinite"

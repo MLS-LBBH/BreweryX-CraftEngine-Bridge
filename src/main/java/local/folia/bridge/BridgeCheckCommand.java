@@ -44,13 +44,16 @@ final class BridgeCheckCommand implements AddonCommand {
     private final OneHitKillManager oneHitKill;
     private final QedGuardManager qedGuard;
     private final MaceSmashManager maceSmash;
+    private final TieredEffectsManager tieredEffects;
 
     BridgeCheckCommand(GunpowderUnsealing unsealing, OneHitKillManager oneHitKill,
-                       QedGuardManager qedGuard, MaceSmashManager maceSmash) {
+                       QedGuardManager qedGuard, MaceSmashManager maceSmash,
+                       TieredEffectsManager tieredEffects) {
         this.unsealing = unsealing;
         this.oneHitKill = oneHitKill;
         this.qedGuard = qedGuard;
         this.maceSmash = maceSmash;
+        this.tieredEffects = tieredEffects;
     }
 
     @Override
@@ -109,6 +112,7 @@ final class BridgeCheckCommand implements AddonCommand {
         checkOneHitKill();
         checkQedGuard();
         checkMaceSmash();
+        checkTieredEffects();
 
         RecipeItem potionFromRecipe = inspectRecipe("普通酿造 douzhi", BRecipe.getById("douzhi") == null
                 ? null : BRecipe.getById("douzhi").getIngredients(), "mcpotion", "poison");
@@ -539,6 +543,42 @@ final class BridgeCheckCommand implements AddonCommand {
                 + (maceSmash.isEnabled() ? "启用" : "关闭")
                 + "，已载入配方数=" + maceSmash.configuredRecipeCount()
                 + "；仅改原伤害事件，PVP关闭时只播放音效。");
+    }
+
+    /**
+     * Pure parsing/tier checks for the generic tiered-effects feature. No
+     * player is affected and no live recipe is required for these checks.
+     */
+    private void checkTieredEffects() {
+        PotionEffect strength = TieredEffectsManager.parseEffect("STRENGTH/2/60");
+        expect("分段药效：STRENGTH/2/60 解析为2级1200刻有限效果",
+                strength != null && strength.getType().equals(PotionEffectType.STRENGTH)
+                        && strength.getAmplifier() == 1 && strength.getDuration() == 1200
+                        && !strength.isInfinite(), true);
+        PotionEffect wither = TieredEffectsManager.parseEffect("WITHER/1/infinite");
+        expect("分段药效：WITHER/1/infinite 解析为无限时长1级凋零",
+                wither != null && wither.getType().equals(PotionEffectType.WITHER)
+                        && wither.getAmplifier() == 0 && wither.isInfinite(), true);
+        PotionEffect namespaced = TieredEffectsManager.parseEffect("minecraft:regeneration/3/300");
+        expect("分段药效：命名空间与3级300秒解析正确",
+                namespaced != null && namespaced.getType().equals(PotionEffectType.REGENERATION)
+                        && namespaced.getAmplifier() == 2 && namespaced.getDuration() == 6000, true);
+        expect("分段药效：+ / ++ / +++ 对应品质0～3、4～7、8～10",
+                TieredEffectsManager.tierIndex(0) == 0
+                        && TieredEffectsManager.tierIndex(3) == 0
+                        && TieredEffectsManager.tierIndex(4) == 1
+                        && TieredEffectsManager.tierIndex(7) == 1
+                        && TieredEffectsManager.tierIndex(8) == 2
+                        && TieredEffectsManager.tierIndex(10) == 2, true);
+        expect("分段药效：未知类型、非法等级和零时长被拒绝",
+                TieredEffectsManager.parseEffect("NOT_AN_EFFECT/1/60") == null
+                        && TieredEffectsManager.parseEffect("WITHER/0/60") == null
+                        && TieredEffectsManager.parseEffect("WITHER/1/0") == null
+                        && TieredEffectsManager.parseEffect("WITHER/1/60/extra") == null, true);
+        output.sendMessage("[Bridge] 分段原生药水效果: "
+                + (tieredEffects.isEnabled() ? "启用" : "关闭")
+                + "，已载入配方数=" + tieredEffects.configuredRecipeCount()
+                + "；固定档位、支持无限时长、不需要服务器指令。");
     }
 
     private boolean checkPlayerHeadIngredients(String label, List<RecipeItem> ingredients) {

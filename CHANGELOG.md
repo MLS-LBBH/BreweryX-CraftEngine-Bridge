@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.7.0 — 2027-01-02
+
+### Added — optional fixed-tier native potion effects
+
+- Added `TieredEffectsManager` and its optional mapping file `tiered-effects.yml`. The bundled template has `enabled: true` and `recipes: {}`: it is inert until a recipe is explicitly bound. A recipe ID can bind independent lists for BreweryX's `+` (quality 0–3), `++` (4–7), and `+++` (8–10) tiers. Tokens use `TYPE/LEVEL/SECONDS` or `TYPE/LEVEL/infinite`; level is converted to the Bukkit amplifier, finite durations accept 1–86400 seconds, and `infinite` uses `PotionEffect.INFINITE_DURATION`. Invalid entries are warned and skipped.
+- The manager listens at `MONITOR` for `BrewDrinkEvent`, applies only the drinking player's matching tier directly through the server API, and logs `Tiered potion effects: recipe=..., quality=..., tier=..., applied=n/m`. It does not issue commands, does not replace recipe `effects`, and is inactive for recipes that are not explicitly bound.
+- Added five deterministic bridge checks for finite and infinite parsing, level conversion, tier boundaries, and invalid-type/level/duration rejection. The default check total is now **110**.
+- Raised the add-on build version and output name to **v1.7.0**. No Folia 26.2 or Potato-edition artifact was built for this release.
+
+### Changed — unified mace-smash feedback and local event recipes
+
+- `MaceSmashManager` now renders its activation message, per-second live countdown, and PVP-disabled feedback in the same **light-purple bold** action bar. Previously the activation was light purple while the countdown was gold; that abrupt color change was removed. Timing, sound choices, damage rules, and the 180-second limit are unchanged.
+- The local `compound5` tooltip now uses a coherent warm fire palette across all five lore lines (red → orange → gold → warm beige), and still declares three minutes and `-66` alcohol. Its title and mechanical recipe fields were not changed by this update.
+- The local event recipe `pink_fairy_miss` is now available as a full normal + cauldron recipe: seven ingredients (amethyst block, bow, nether star, sweet berries, pink petals, honey bottle, wither rose), cooking time 13, 11 distill runs at 11 seconds, any wood, aging 120, color `ff9ecf`, difficulty 5, alcohol 13, glint, the single-line lore, and the drink message `英桀们的谢幕，必须盛大而壮丽！`.
+- Because the user explicitly allowed effect commands, `pink_fairy_miss` applies its effects through BreweryX's built-in `servercommands` and vanilla `effect give`, with **18 commands, six per tier**. This is direct BreweryX configuration, not a JAR default. The bridge's `tiered-effects.yml` deliberately leaves the recipe unbound, so effects are not applied twice.
+
+### Local recipe effect tiers
+
+| Tier | Quality | Effects from `effect give` |
+|---|---|---|
+| `+` low | 0–3 | Strength II, Absorption II, Regeneration II, Glowing I, Resistance II, Wither I for 60 seconds |
+| `++` normal | 4–7 | the same levels for 120 seconds |
+| `+++` high | 8–10 | Strength III, Absorption III, Regeneration III, Glowing I, Resistance III, Wither I for 300 seconds; **Wither is infinite** |
+
+### Validation and distribution
+
+- Built the standard Folia 26.3 JAR with JDK 25. Final build: **98,475 bytes**, SHA-256 `72b4aecf954e13d1c2b06aabd4336149de200a854351d69ac10c302b06e390a6`, class major 69. Existing live recipes, cauldron, bridge config, and the previous v1.7.0 JAR were backed up before replacement.
+- Final standard **v1.7.0** started alone on Folia 26.3 with BreweryX 3.7.1 at 15:44:44 (`Done (31.644s)!`). The bridge reported the mace-smash buff enabled with one local recipe and the optional tiered manager enabled with **zero** bindings. `/brewery bridgecheck` completed at 15:47:35 with **110 passed, 0 failed**.
+- The edited live YAML parses to 69 normal recipes and 73 cauldron recipes. The `pink_fairy_miss` block contains exactly 18 `servercommands`: six `+`, six `++`, and six `+++`, with no native `effects` list. All six effect command forms were individually accepted by the running server on a temporary test pig, including `wither infinite 0`; the pig was removed afterwards.
+- An earlier v1.7.0 test while the recipe was briefly bridge-bound did apply six of six effects to a real high-tier player drink at 15:37:49. After switching the recipe to effect commands, a direct player-drink confirmation of all three tiers is still pending; do not treat the parsed command counts or temporary-pig syntax check as a substitute for that end-to-end test.
+- Standard Folia 26.3 is the only artifact for v1.7.0. No Folia 26.2 companion and no Potato edition were produced, uploaded, or attached to this release. The latest private Potato build remains v1.6.7 and is not part of the public package.
+
 ## v1.6.9 — 2027-01-02
 
 ### Changed — longer event-buff window, live countdown, and heavier high-fall impact

@@ -326,7 +326,7 @@ final class MaceSmashManager implements Listener {
     private static void showCountdown(Player player, int remainingSeconds) {
         player.sendActionBar(Component.text("五号化合物 · 重锤震荡已激活（剩余 "
                         + remainingSeconds + " 秒）")
-                .color(NamedTextColor.GOLD)
+                .color(NamedTextColor.LIGHT_PURPLE)
                 .decorate(TextDecoration.BOLD));
     }
 
