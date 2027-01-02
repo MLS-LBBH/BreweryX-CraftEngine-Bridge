@@ -517,6 +517,26 @@ final class BridgeCheckCommand implements AddonCommand {
                         && MaceSmashManager.normalizeDuration(-3) == 0
                         && MaceSmashManager.normalizeDuration(180) == 180
                         && MaceSmashManager.normalizeDuration(300) == 180, true);
+        expect("五号化合物：品质0～3、4～7、8～10分别对应劣、良、优三档",
+                MaceSmashManager.tierIndex(0) == 0
+                        && MaceSmashManager.tierIndex(3) == 0
+                        && MaceSmashManager.tierIndex(4) == 1
+                        && MaceSmashManager.tierIndex(7) == 1
+                        && MaceSmashManager.tierIndex(8) == 2
+                        && MaceSmashManager.tierIndex(10) == 2, true);
+        int[] compound5Durations = {60, 120, 180};
+        expect("五号化合物：三档时长分别读取60、120、180秒，缺档为0且越界会钳制",
+                MaceSmashManager.selectDuration(compound5Durations, 0) == 60
+                        && MaceSmashManager.selectDuration(compound5Durations, 3) == 60
+                        && MaceSmashManager.selectDuration(compound5Durations, 4) == 120
+                        && MaceSmashManager.selectDuration(compound5Durations, 7) == 120
+                        && MaceSmashManager.selectDuration(compound5Durations, 8) == 180
+                        && MaceSmashManager.selectDuration(compound5Durations, 10) == 180
+                        && MaceSmashManager.selectDuration(new int[]{60, 0, 180}, 5) == 0
+                        && MaceSmashManager.selectDuration(new int[]{60, 300, 180}, 5) == 180
+                        && MaceSmashManager.selectDuration(null, 8) == 0, true);
+        expect("五号化合物：激活、倒计时与PVP关闭提示统一使用#ffc857",
+                MaceSmashManager.EVENT_COLOR.value() == 0xffc857, true);
         expect("五号化合物：冷却0恢复默认2秒，其余限制在250～30000毫秒",
                 MaceSmashManager.normalizeCooldownMillis(0L) == 2000L
                         && MaceSmashManager.normalizeCooldownMillis(-1L) == 2000L

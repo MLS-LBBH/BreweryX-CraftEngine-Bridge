@@ -6,7 +6,7 @@ import com.dre.brewery.api.events.brew.BrewDrinkEvent;
 import com.dre.brewery.depend.universalScheduler.scheduling.tasks.MyScheduledTask;
 import com.dre.brewery.recipe.BRecipe;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -58,6 +58,8 @@ final class MaceSmashManager implements Listener {
     static final double DEFAULT_FALL_BONUS_PER_BLOCK = 2.0D;
     static final double DEFAULT_MAX_FALL_BONUS = 18.0D;
     static final double MAX_TOTAL_BONUS = 40.0D;
+    /** Shared colour for the activation, countdown, and PVP-disabled action bars. */
+    static final TextColor EVENT_COLOR = TextColor.color(0xffc857);
 
     private final BridgeAddon addon;
     private final File configFile;
@@ -66,7 +68,7 @@ final class MaceSmashManager implements Listener {
     private final ConcurrentHashMap<UUID, MyScheduledTask> countdownTasks = new ConcurrentHashMap<>();
     private volatile boolean enabled;
     private volatile boolean closed;
-    private volatile Map<String, Integer> recipeDurations = Map.of();
+    private volatile Map<String, int[]> recipeDurations = Map.of();
     private volatile long cooldownMillis = DEFAULT_COOLDOWN_MILLIS;
     private volatile double baseBonus = DEFAULT_BASE_BONUS;
     private volatile double fallBonusPerBlock = DEFAULT_FALL_BONUS_PER_BLOCK;
@@ -94,13 +96,24 @@ final class MaceSmashManager implements Listener {
                 "fall-bonus-per-block", DEFAULT_FALL_BONUS_PER_BLOCK));
         maxFallBonus = clampBonus(config.getDouble("max-fall-bonus", DEFAULT_MAX_FALL_BONUS));
 
-        Map<String, Integer> loaded = new LinkedHashMap<>();
+        Map<String, int[]> loaded = new LinkedHashMap<>();
         ConfigurationSection recipes = config.getConfigurationSection("recipes");
         if (recipes != null) {
             for (String id : recipes.getKeys(false)) {
-                int seconds = normalizeDuration(recipes.getInt(id, 0));
-                if (seconds > 0) {
-                    loaded.put(id.toLowerCase(Locale.ROOT), seconds);
+                int[] durations;
+                if (recipes.isConfigurationSection(id)) {
+                    durations = new int[]{
+                            normalizeDuration(recipes.getInt(id + ".low", 0)),
+                            normalizeDuration(recipes.getInt(id + ".normal", 0)),
+                            normalizeDuration(recipes.getInt(id + ".high", 0))
+                    };
+                } else {
+                    // Legacy scalar form: one duration for every quality tier.
+                    int seconds = normalizeDuration(recipes.getInt(id, 0));
+                    durations = new int[]{seconds, seconds, seconds};
+                }
+                if (durations[0] > 0 || durations[1] > 0 || durations[2] > 0) {
+                    loaded.put(id.toLowerCase(Locale.ROOT), durations);
                 }
             }
         }
@@ -126,6 +139,26 @@ final class MaceSmashManager implements Listener {
 
     static int normalizeDuration(int seconds) {
         return seconds <= 0 ? 0 : clampSeconds(seconds);
+    }
+
+    /**
+     * BreweryX's recipe tiers: 0..3 ({@code +}), 4..7 ({@code ++}), and
+     * 8..10 ({@code +++}).
+     */
+    static int tierIndex(int quality) {
+        if (quality <= 3) {
+            return 0;
+        }
+        return quality <= 7 ? 1 : 2;
+    }
+
+    /** A zero duration disables that quality tier without affecting the others. */
+    static int selectDuration(int[] durations, int quality) {
+        if (durations == null || durations.length < 3) {
+            return 0;
+        }
+        int value = durations[tierIndex(quality)];
+        return value <= 0 ? 0 : clampSeconds(value);
     }
 
     static long normalizeCooldownMillis(long millis) {
@@ -165,12 +198,11 @@ final class MaceSmashManager implements Listener {
         return nowMillis >= readyAtMillis;
     }
 
-    int configuredDuration(String recipeId) {
+    int configuredDuration(String recipeId, int quality) {
         if (!enabled || recipeId == null) {
             return 0;
         }
-        Integer value = recipeDurations.get(recipeId.toLowerCase(Locale.ROOT));
-        return value == null ? 0 : value;
+        return selectDuration(recipeDurations.get(recipeId.toLowerCase(Locale.ROOT)), quality);
     }
 
     int configuredRecipeCount() {
@@ -194,7 +226,7 @@ final class MaceSmashManager implements Listener {
         if (recipe == null || recipe.getId() == null) {
             return;
         }
-        int seconds = configuredDuration(recipe.getId());
+        int seconds = configuredDuration(recipe.getId(), event.getQuality());
         if (seconds > 0) {
             grant(event.getPlayer(), seconds);
         }
@@ -324,17 +356,18 @@ final class MaceSmashManager implements Listener {
     }
 
     private static void showCountdown(Player player, int remainingSeconds) {
-        player.sendActionBar(Component.text("五号化合物 · 重锤震荡已激活（剩余 "
-                        + remainingSeconds + " 秒）")
-                .color(NamedTextColor.LIGHT_PURPLE)
-                .decorate(TextDecoration.BOLD));
+        player.sendActionBar(statusMessage(remainingSeconds));
     }
 
     private static void showActivation(Player player, int seconds) {
-        player.sendActionBar(Component.text("五号化合物 · 重锤震荡已激活（剩余 "
-                        + seconds + " 秒）")
-                .color(NamedTextColor.LIGHT_PURPLE)
-                .decorate(TextDecoration.BOLD));
+        player.sendActionBar(statusMessage(seconds));
+    }
+
+    private static Component statusMessage(int remainingSeconds) {
+        return Component.text("五号化合物 · 重锤震荡已激活（剩余 "
+                        + remainingSeconds + " 秒）")
+                .color(EVENT_COLOR)
+                .decorate(TextDecoration.BOLD);
     }
 
     private void scheduleExpiryCleanup(UUID uuid, long expiresAt, long now) {
@@ -420,7 +453,7 @@ final class MaceSmashManager implements Listener {
         playSmashSound(victim, attacker.getFallDistance());
         try {
             attacker.sendActionBar(Component.text("五号化合物 · PVP已关闭：仅播放重锤音效")
-                    .color(NamedTextColor.LIGHT_PURPLE));
+                    .color(EVENT_COLOR));
         } catch (Throwable ignored) {
             // Cosmetic feedback only.
         }

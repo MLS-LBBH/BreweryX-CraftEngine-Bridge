@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.7.1 — 2027-01-02
+
+### Added — quality-tier mace-smash windows
+
+- `MaceSmashManager` now accepts either a single legacy duration or a `low` / `normal` / `high` map per recipe in `macesmash.yml`. BreweryX quality 0–3 selects `low`, 4–7 selects `normal`, and 8–10 selects `high`. A missing tier, zero, or a negative value disables that tier; positive values are clamped to 1–180 seconds. A single scalar still applies the same duration to every quality for compatibility with v1.7.0 and earlier.
+- The drinking player's actual BreweryX quality is passed to the window calculation. Renewal keeps the later absolute expiry across tiers and does not reset an attack cooldown or add charges.
+- Added three deterministic checks for tier selection, missing-tier/clamping behavior, and the shared color constant. The default `bridgecheck` total is now **113**.
+
+### Changed — consistent #ffc857 feedback
+
+- Activation, the live per-second countdown, and the PVP-disabled sound-only action bar now all use bold `#ffc857` (`TextColor.color(0xffc857)`). Previously the activation and PVP messages were light purple while the countdown was gold; that split was unintentional for the event.
+- The local `compound5` configuration now sets `macesmash.yml` to `low: 60`, `normal: 120`, `high: 180`. Its BreweryX `drinkmessage` is now `&#ffc857&l警告：五号化合物正在改写你的身体……`; the tooltip already states the three durations.
+- Raised the add-on build version and output name to **v1.7.1**.
+
+### Validation and local deployment
+
+- Built the standard Folia 26.3 JAR with JDK 25: **99,418 bytes**, SHA-256 `21752281747d892da3788ff1f46e7047a1cae6f84b8d842ae5f52492fe6d793e`, class major 69. Only javac deprecation notes were emitted.
+- Backed up the live v1.7.0 JAR, `macesmash.yml`, and `recipes.yml` to `D:\folia\backups\pre-compound5-tier-20270102-165846\` before deployment.
+- Standard **v1.7.1** started on Folia 26.3 at about 17:00 (`Done (28.850s)!`) with one configured mace-smash event recipe. `/brewery bridgecheck` logged **113 passed, 0 failed**.
+- The live YAML parses to 69 normal recipes and 73 cauldron recipes; the mace-smash tiers resolve to 60/120/180 seconds for poor/good/excellent quality. A direct in-game drink across all three new tiers and confirmation of the `#ffc857` client rendering are still pending; do not treat the configuration checks as a substitute for that end-to-end test.
+- Standard Folia 26.3 is the only artifact for v1.7.1. No Folia 26.2 companion and no Potato edition were produced, uploaded, or attached to this release. The latest private Potato build remains v1.6.7.
+
 ## v1.7.0 — 2027-01-02
 
 ### Added — optional fixed-tier native potion effects

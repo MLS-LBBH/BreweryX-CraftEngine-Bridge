@@ -17,6 +17,14 @@ fall-bonus-per-block: 2.0
 max-fall-bonus: 18.0
 
 # Recipe IDs under BreweryX's recipes.yml (not display names) -> window seconds.
+# A tiered mapping uses low (quality 0..3, "+"), normal (4..7, "++"), and high
+# (8..10, "+++"); an omitted/zero tier gives no buff for that quality.
+# Example:
+#   compound5:
+#     low: 60
+#     normal: 120
+#     high: 180
+# A legacy scalar value (id: 180) applies the same duration to every tier.
 # Values are clamped to 1..180. Re-drinking only extends the expiry; it never
 # stacks charges or resets an active attack cooldown.
 recipes: {}
